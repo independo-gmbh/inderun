@@ -105,6 +105,6 @@
     "@types/node": "^26.6.6",
     "onnxruntime-web": "^1.30.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   }
 }
