@@ -25,19 +25,19 @@
     "render:og": "node scripts/render-og-image.mjs"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.6",
-    "@astrojs/sitemap": "3.7.4",
-    "@astrojs/starlight": "0.42.10",
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/sitemap": "3.7.6",
+    "@astrojs/starlight": "0.43.2",
     "@astrojs/starlight-tailwind": "5.0.0",
-    "@lucide/astro": "1.70.0",
+    "@lucide/astro": "1.84.0",
     "@tailwindcss/vite": "4.3.5",
-    "astro": "7.4.7",
+    "astro": "7.4.13",
     "hast-util-from-html": "2.1.0",
-    "hast-util-select": "6.0.4",
+    "hast-util-select": "6.0.5",
     "hast-util-to-string": "3.0.1",
-    "simple-icons": "16.37.0",
-    "starlight-links-validator": "0.27.0",
-    "starlight-typedoc": "0.23.2",
+    "simple-icons": "16.39.0",
+    "starlight-links-validator": "0.27.1",
+    "starlight-typedoc": "0.23.3",
     "tailwindcss": "4.3.5",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",
@@ -45,11 +45,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@capacitor/core": "8.6.0",
+    "@capacitor/core": "8.6.3",
     "@independo/capacitor-inderun": "1.3.0",
     "@independo/inderun-contracts": "0.5.0",
     "@independo/inderun-web": "0.5.0",
-    "playwright": "1.64.1",
+    "playwright": "1.65.1",
     "typescript": "6.0.3"
   }
 }
