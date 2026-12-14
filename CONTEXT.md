@@ -46,6 +46,8 @@ Text-to-speech is implemented through `speak()` / `generateSpeech()` /
 (`local.onnx.speech.*`, runtime seam, fixture runtime) exists on all three SDKs; its ONNX executor and the first model
 pipeline (Articulino) ship, the Apple Core AI runtime ships for iOS/macOS 27 (ADR 022, with its conversion record), and the German text frontend (numbers, dates, abbreviations before sentence splitting) ships (ADR 023; see also ADR 020, ADR 021). The three demos carry an opt-in Voices lab (#260 PR 6) that downloads
 neural models from a checksummed catalog.
+On Apple, the ONNX Runtime provider and ONNX neural speech runtime live in the separate
+`independo-gmbh/inderun-onnx-swift` package (ADR 026); the root Swift package has no external dependencies.
 Mode 3 `openSession()` / realtime sessions remain unimplemented.
 
 Out of scope now:
@@ -205,7 +207,7 @@ and `IndeRunProviderConsumerTests`, the Swift counterpart of `:inderun-consumer-
 depends on exactly one product and reaches contract/core types through that product's
 `@_exported import` chain (see each target's `Exports.swift`). Do not add dependencies or imports
 to either target — the single-entry dependency list is the assertion. `IndeRunTests` depends on
-all six modules and therefore cannot catch a missing re-export.
+all seven modules and therefore cannot catch a missing re-export.
 
 - `swift build` — the SwiftPM manifest lives at the repository root (`Package.swift`)
   so the IndeRun Swift SDK is consumable by URL + git tag; sources remain under
@@ -307,7 +309,7 @@ Checked-in Python tooling (`tools/neural-speech/`, Python 3.12 or 3.13; nothing 
   url/sha256/bytes into `contracts/fixtures/speech/neural-model-catalog.json` and print the `gh release create`
   command for the owner (nothing is uploaded).
 - `tools/neural-speech/ios_device_bench.sh --device <udid|name> --package <package-dir> [--rounds 3] [--model-id <id>] [--sdk-version <v>] [--out <file>]` — opt-in:
-  time an ONNX or Core AI Articulino package on a connected iPhone through the demo app, with a temporary hook the script reverts (a Core AI package also links `IndeRunCoreAIProviders` through a temporary `project.pbxproj` edit),
+  time a Core AI Articulino package on a connected iPhone through the demo app, with a temporary hook the script reverts (it also links `IndeRunCoreAIProviders` through a temporary `project.pbxproj` edit; ONNX packages are not supported here, the ONNX runtime lives in the separate package, ADR 026),
   and write the `inderun-speech-benchmark/1` JSON report (`first_call_after_prepare`, `render_speed`) to `--out`
   (needs Xcode and a paired phone; see the README).
 - `tools/neural-speech/.venv/bin/python tools/neural-speech/generate_pipeline_fixture.py` — regenerate

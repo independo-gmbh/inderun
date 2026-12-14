@@ -118,8 +118,13 @@ public API.
 | Platform | Composition                                                                                                                                                                             |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web      | `createOnnxNeuralSpeechRuntime()`. `onnxruntime-web` is an optional peer dependency, reached structurally; files come from `createUrlPackageFiles` or an injected `SpeechPackageFiles`. |
-| Apple    | `OnnxNeuralSpeechRuntime()` in `IndeRunOnnxProviders`, which re-exports `IndeRunNeuralSpeech`.                                                                                          |
+| Apple    | `OnnxNeuralSpeechRuntime()` in `IndeRunOnnxProviders`, a product of the separate `inderun-onnx-swift` package (ADR 026), which re-exports `IndeRunNeuralSpeech`.                  |
 | Android  | `OnnxNeuralSpeechRuntime(context)` in `inderun-onnx-providers`, which depends on `inderun-neural-speech` with `api`.                                                                    |
+
+A runtime shipped outside the package, such as the Swift ONNX runtime, builds on the `@_spi(IndeRunRuntimeSupport)`
+symbols of `IndeRunNeuralSpeech` (lifecycle helper, composed stream, memory refusal, `runtimeClosed` error, package
+file-name check). They are not application API, and changing them is breaking for those packages
+([ADR 026](decisions/026-swift-onnx-package-isolation.md)).
 
 The executor runs CPU only, with one session per graph; Swift and Kotlin create and run the sessions on the existing ORT
 execution queue or dispatcher, the Web on onnxruntime-web's wasm backend. One pipeline runtime and its sessions are
@@ -436,7 +441,7 @@ existing ONNX modules.
   `articulino/` for the pipeline. The ORT executor and composed runtime are in the same directory and reach
   `onnxruntime-web`, an optional peer dependency, structurally.
 - **Apple.** The `IndeRunNeuralSpeech` target and product (with `Articulino/`). `SpeechWAV` is public in `IndeRunCore`.
-  The ORT executor and composed runtime are in `IndeRunOnnxProviders`; the Core AI executor and composed runtime are
+  The ORT executor and composed runtime are in `IndeRunOnnxProviders`, which ships in the separate [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package ([ADR 026](decisions/026-swift-onnx-package-isolation.md)); the Core AI executor and composed runtime are
   in `IndeRunCoreAIProviders`.
 - **Android.** The `inderun-neural-speech` Gradle module (with `articulino/`). `SpeechWavEncoder` lives in it. The ORT
   executor and composed runtime are in `inderun-onnx-providers`.
@@ -452,6 +457,6 @@ Algorithms, gate ordering, buffering and threading are in code comments next to 
 - Apple: [`IndeRunNeuralSpeech`](../../ios/IndeRun/Sources/IndeRunNeuralSpeech)
 - Android: [`inderun-neural-speech`](../../android/inderun-neural-speech/src/main/kotlin/app/independo/inderun/providers/neuralspeech)
 - Core AI executor and composed runtime: [`IndeRunCoreAIProviders`](../../ios/IndeRun/Sources/IndeRunCoreAIProviders)
-- ORT executor and composed runtime: the same Web directory, [`IndeRunOnnxProviders`](../../ios/IndeRun/Sources/IndeRunOnnxProviders)
+- ORT executor and composed runtime: the same Web directory, `IndeRunOnnxProviders` in [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift)
   and [`inderun-onnx-providers`](../../android/inderun-onnx-providers/src/main/kotlin/app/independo/inderun/providers/onnx)
 - Package and voice preparation: [`tools/neural-speech`](../../tools/neural-speech/README.md)

@@ -248,13 +248,16 @@ duplicate it, to avoid drifting out of sync with the implementation.
 
 **Speech.** The same modules also host the ONNX Runtime `SpeechGraphExecutor` and the composed neural speech runtime
 (`createOnnxNeuralSpeechRuntime` on the Web, with `onnxruntime-web` as an optional peer; `OnnxNeuralSpeechRuntime` in
-`IndeRunOnnxProviders` and `inderun-onnx-providers`). They serve the neural speech provider, not
+`IndeRunOnnxProviders` (the separate `inderun-onnx-swift` package) and `inderun-onnx-providers`). They serve the neural speech provider, not
 `local.onnx.genai.*`; see [neural-speech-provider-family.md](neural-speech-provider-family.md).
 
 ## Apple Implementation
 
-Ships as its own SwiftPM library product, `IndeRunOnnxProviders`
-(`ios/IndeRun/Sources/IndeRunOnnxProviders`). Provider id: `local.onnx.genai.apple`. Runtime seam:
+Ships as the SwiftPM library product `IndeRunOnnxProviders` of the separate
+[`independo-gmbh/inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package, not of the
+root package ([ADR 026](decisions/026-swift-onnx-package-isolation.md)). The package is opt-in, has its own semver
+and depends on inderun with `.upToNextMinor`; it is not released while the upstream ONNX Runtime SwiftPM package
+is unavailable (#313). Its imports are unchanged. Provider id: `local.onnx.genai.apple`. Runtime seam:
 `OnnxGenAiRuntime` (`prepare`/`generate`), with a default `SystemOnnxGenAiRuntime()` (ONNX Runtime
 SPM bindings + `swift-transformers` tokenizer), a `createFixtureOnnxRuntime(options:)` test/demo
 seam, and support for an application-supplied implementation. Model sources: `bundled`,
@@ -265,12 +268,13 @@ application.
 
 Landing this member raised the whole SDK's minimum platforms to **iOS 16 / macOS 14** — a
 package-wide, breaking bump for every IndeRun Apple consumer, not only ONNX users — because its
-dependencies require it; see `Package.swift`.
+dependencies require it. The floor stays at iOS 16 / macOS 14 after the move, where it matches the route-core
+XCFrameworks; the ONNX dependencies no longer reach the root package.
 
 Implementation detail (decode-strategy auto-detection between the plain and KV-cache IO shapes,
 execution-provider fallback and the KV-cache/CoreML incompatibility, buffer reuse, sampling,
 capability gate order, cancellation semantics) lives in code comments in
-[`ios/IndeRun/Sources/IndeRunOnnxProviders/`](../../ios/IndeRun/Sources/IndeRunOnnxProviders/) —
+the `IndeRunOnnxProviders` sources of the [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) repository —
 this document does not duplicate it, to avoid drifting out of sync with the implementation. Real
 device verification beyond the plain decode path is tracked in #88.
 

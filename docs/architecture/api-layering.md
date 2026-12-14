@@ -122,7 +122,7 @@ several engines.
   `run()` to settle; provider timeouts keep that wait finite.
 - **Provider `close()`** exists where a provider can build a resource itself: the Web `NeuralSpeechWebProvider` and
   `OnnxRuntimeWebProvider`, Swift's `NeuralSpeechProvider` returned by `makeCoreAINeuralSpeechProvider`, and the ONNX
-  text providers built with their default runtime (Swift `OnnxRuntimeAppleProvider` without a `runtime`, Kotlin
+  text providers built with their default runtime (Swift `OnnxRuntimeAppleProvider` without a `runtime`, from the separate `inderun-onnx-swift` package, Kotlin
   `AndroidOnnxRuntimeProvider(context, …)`). It closes
   only that built runtime and leaves an injected one to its creator. The application registered the provider, so
   the application calls it once no engine routes to the provider any more. `createIndeRunWeb` is the exception: it

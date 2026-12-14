@@ -11,7 +11,7 @@ A single repository-wide version is applied to every artifact on each release.
 | Channel | Artifacts | Registry |
 | --- | --- | --- |
 | npm | `@independo/inderun-contracts`, `@independo/inderun-route-core-wasm`, `@independo/inderun-web` | npmjs.com (public, provenance) |
-| Swift Package Manager | `IndeRun` (products: `IndeRunContracts`, `IndeRun`, `IndeRunCore`, `IndeRunAppleProviders`, `IndeRunOpenAIProviders`, `IndeRunOnnxProviders`, `IndeRunNeuralSpeech`) | git tag `vX.Y.Z` on this repo |
+| Swift Package Manager | `IndeRun` (products: `IndeRunContracts`, `IndeRun`, `IndeRunCore`, `IndeRunAppleProviders`, `IndeRunOpenAIProviders`, `IndeRunNeuralSpeech`, `IndeRunCoreAIProviders`) | git tag `vX.Y.Z` on this repo |
 | Maven Central | `app.independo.inderun:inderun-contracts` / `-core` / `-kotlin` / `-mlkit-providers` / `-openai-providers` / `-onnx-providers` / `-system-speech-providers` / `-neural-speech` | Maven Central (Sonatype Central Portal) |
 
 **Published separately:** `@independo/capacitor-inderun`. CocoaPods is being deprecated and
@@ -19,6 +19,13 @@ Capacitor 8 defaults to SwiftPM, and a repo can only expose one SwiftPM package 
 (already the IndeRun Swift SDK here). The Capacitor bridge therefore lives in its own,
 SwiftPM-only repository — [independo-gmbh/capacitor-inderun](https://github.com/independo-gmbh/capacitor-inderun) —
 which runs its own release pipeline and consumes the artifacts published here.
+
+The Apple ONNX Runtime adapter (`IndeRunOnnxProviders`) is published separately for the same reason: a repo exposes
+one SwiftPM package, and the root package must have no external dependencies
+([ADR 026](./architecture/decisions/026-swift-onnx-package-isolation.md)). It lives in
+[independo-gmbh/inderun-onnx-swift](https://github.com/independo-gmbh/inderun-onnx-swift), with its own semver
+starting at 0.1.0 and a dependency on inderun through `.upToNextMinor`. It has no release yet: no tag until the
+upstream ONNX Runtime SwiftPM package resolves again and its tests pass.
 
 ## Branch strategy
 
@@ -146,6 +153,13 @@ pins one core version on all three of its platforms. Versions as published on np
 | 0.4.0 | 1.2.x | No: 0.4 has no speech API |
 | 0.3.3 | 1.1.x | No |
 | 0.2.x | 1.0.x | No |
+
+`inderun-onnx-swift` (Apple ONNX Runtime) is versioned separately from core and pins core with `.upToNextMinor`, so a
+core minor release that changes the `@_spi(IndeRunRuntimeSupport)` surface needs a matching release of it:
+
+| Core | `inderun-onnx-swift` |
+| --- | --- |
+| 0.6.x | 0.1.x (unreleased; blocked while the upstream ONNX Runtime SwiftPM package is unavailable) |
 
 Minimum platform versions are in the [README](../README.md#minimum-system-requirements). Update this table whenever a
 bridge release moves its core pin.
