@@ -5,7 +5,6 @@ import XCTest
 @testable import IndeRunCore
 @testable import IndeRunCoreAIProviders
 @testable import IndeRunNeuralSpeech
-@testable import IndeRunOnnxProviders
 @testable import IndeRunSwift
 
 /// The latency scenarios of the shared corpus (`benchmark` in
@@ -19,9 +18,6 @@ import XCTest
 /// `docs/verification/system-speech.md`.
 ///
 /// Environment (all optional):
-/// - `INDERUN_SPEECH_BENCHMARK_MODEL_DIR`: a model package directory; adds a neural ONNX target.
-/// - `INDERUN_SPEECH_BENCHMARK_MODEL_ID`: the model catalog entry id to record for the neural target
-///   (for example `articulino-de-en-int8`); default is the package id.
 /// - `INDERUN_COREAI_MODEL_DIR`: a Core AI package directory (`format: "coreai"`); adds the `articulino_coreai`
 ///   target on `CoreAINeuralSpeechRuntime` (macOS/iOS 27, #279).
 /// - `INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI`: the model id to record for that target; default is the package id.
@@ -68,11 +64,6 @@ final class SpeechBenchmarkTests: XCTestCase {
                 makeProvider: { Built(provider: AppleSystemSpeechProvider()) }
             ),
         ]
-        if let directory = environment["INDERUN_SPEECH_BENCHMARK_MODEL_DIR"] {
-            targets.append(try await neuralTarget(
-                directory: URL(fileURLWithPath: directory), modelId: environment["INDERUN_SPEECH_BENCHMARK_MODEL_ID"]
-            ))
-        }
         if let directory = environment["INDERUN_COREAI_MODEL_DIR"] {
             targets.append(try await neuralTarget(
                 directory: URL(fileURLWithPath: directory), modelId: environment["INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI"],
@@ -90,13 +81,10 @@ final class SpeechBenchmarkTests: XCTestCase {
     }
 
     /// The package at `directory`, with `source` pointed at it, run through the neural speech
-    /// provider `makeProvider` builds (the neural provider on the ONNX runtime by default). `name` defaults to `articulino_<variant>`.
+    /// provider `makeProvider` builds. `name` defaults to `articulino_<variant>`.
     private static func neuralTarget(
         directory: URL, modelId: String?, name: String? = nil,
-        makeProvider: @escaping (ModelPackage) -> Built = { package in
-            let runtime = OnnxNeuralSpeechRuntime()
-            return Built(provider: NeuralSpeechProvider(options: NeuralSpeechProviderOptions(modelPackage: package, runtime: runtime)), runtime: runtime)
-        }
+        makeProvider: @escaping (ModelPackage) -> Built
     ) async throws -> Target {
         let data = try Data(contentsOf: directory.appendingPathComponent("model-package.json"))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

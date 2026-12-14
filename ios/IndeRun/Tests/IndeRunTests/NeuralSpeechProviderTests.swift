@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import IndeRunCore
 @testable import IndeRunSwift
-@testable import IndeRunNeuralSpeech
+@_spi(IndeRunRuntimeSupport) @testable import IndeRunNeuralSpeech
 
 /// Unit tests of `NeuralSpeechProvider` and its fixture runtime. Mirrors `provider.test.ts` and
 /// `fixture-runtime.test.ts`; the cross-SDK lifecycle lives in
