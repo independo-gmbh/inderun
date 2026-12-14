@@ -3,7 +3,6 @@ import Foundation
 import IndeRunAppleProviders
 import IndeRunContracts
 import IndeRunCore
-import IndeRunOnnxProviders
 import IndeRunSwift
 
 /// The Voices lab's engine (#260): Apple system speech plus one `NeuralSpeechProvider` per
@@ -11,13 +10,14 @@ import IndeRunSwift
 /// `[neural provider, apple_system_speech]` and `voices-lab:control` = `[apple_system_speech]`.
 /// Requests name a profile, never a model id. The registry is fixed once an engine exists, so
 /// `install` builds a new engine; it runs only when the lab is on, so a demo with the lab off
-/// registers nothing. Core AI is not linked by this app, so its catalog entry stays unavailable.
+/// registers nothing. This app links no neural runtime (Core AI is not linked, and the ONNX runtime lives in
+/// the separate `inderun-onnx-swift` package), so every catalog entry stays unavailable and the lab compares
+/// only the OS voice.
 @MainActor
 final class AppleVoicesLabRuntime: VoicesLabRuntime {
     private lazy var hostServices = DefaultHostServices.make()
     private lazy var systemSpeech = AppleSystemSpeechProvider()
-    /// One runtime for every install: it caches the loaded pipeline per package.
-    private lazy var neuralRuntime = OnnxNeuralSpeechRuntime()
+    let linkedRuntimeFormats: Set<String> = []
     private var engine: IndeRun?
     private var installed: [CatalogEntry] = []
 
@@ -25,10 +25,7 @@ final class AppleVoicesLabRuntime: VoicesLabRuntime {
         installed = entries
         let registry = ProviderRegistry()
         try registry.register(systemSpeech)
-        for entry in entries {
-            let package = try catalogEntryToModelPackage(entry, ref: entry.ref)
-            try registry.register(NeuralSpeechProvider(options: NeuralSpeechProviderOptions(modelPackage: package, runtime: neuralRuntime)))
-        }
+        // No neural provider is registered: `linkedRuntimeFormats` is empty, so `entries` is too.
         let profiles = voicesLabProfiles(installedEntryIds: entries.map(\.id))
             .merging([labControlProfile: [AppleSystemSpeechProvider.defaultId]]) { current, _ in current }
         engine = IndeRun(registry: registry, hostServices: hostServices, modelProfiles: try ModelProfiles(profiles))

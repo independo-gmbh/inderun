@@ -1,48 +1,8 @@
-diff --git a/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj b/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
-index c673ccc..25f3c5f 100644
---- a/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
-+++ b/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
-@@ -19,6 +19,7 @@
- 		A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000034 /* IndeRunAppleProviders */; };
- 		A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* IndeRunOpenAIProviders */; };
- 		A10000000000000000000009 /* IndeRunOnnxProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000036 /* IndeRunOnnxProviders */; };
-+		A1000000000000000000000D /* IndeRunCoreAIProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000037 /* IndeRunCoreAIProviders */; };
- 		A20000000000000000000012 /* NeuralCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* NeuralCatalog.swift */; };
- 		A20000000000000000000022 /* DemoNeuralModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* DemoNeuralModelDownloader.swift */; };
- 		A20000000000000000000032 /* VoicesLabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000031 /* VoicesLabViewModel.swift */; };
-@@ -79,6 +80,7 @@
- 				A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */,
- 				A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */,
- 				A10000000000000000000009 /* IndeRunOnnxProviders in Frameworks */,
-+				A1000000000000000000000D /* IndeRunCoreAIProviders in Frameworks */,
- 			);
- 			runOnlyForDeploymentPostprocessing = 0;
- 		};
-@@ -182,6 +184,7 @@
- 				A10000000000000000000034 /* IndeRunAppleProviders */,
- 				A10000000000000000000035 /* IndeRunOpenAIProviders */,
- 				A10000000000000000000036 /* IndeRunOnnxProviders */,
-+				A10000000000000000000037 /* IndeRunCoreAIProviders */,
- 			);
- 			productName = IndeRunDemo;
- 			productReference = A10000000000000000000010 /* IndeRunDemo.app */;
-@@ -516,6 +519,11 @@
- 			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
- 			productName = IndeRunOnnxProviders;
- 		};
-+		A10000000000000000000037 /* IndeRunCoreAIProviders */ = {
-+			isa = XCSwiftPackageProductDependency;
-+			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
-+			productName = IndeRunCoreAIProviders;
-+		};
- /* End XCSwiftPackageProductDependency section */
- 	};
- 	rootObject = A10000000000000000000070 /* Project object */;
 diff --git a/ios/SampleApps/IndeRunDemo/IndeRunDemo/IndeRunDemoApp.swift b/ios/SampleApps/IndeRunDemo/IndeRunDemo/IndeRunDemoApp.swift
-index 127d2c4..a9bab1e 100644
+index 127d2c4..ddcffd1 100644
 --- a/ios/SampleApps/IndeRunDemo/IndeRunDemo/IndeRunDemoApp.swift
 +++ b/ios/SampleApps/IndeRunDemo/IndeRunDemo/IndeRunDemoApp.swift
-@@ -1,10 +1,307 @@
+@@ -1,10 +1,308 @@
  import SwiftUI
 +import Darwin
 +import IndeRunContracts
@@ -50,7 +10,7 @@ index 127d2c4..a9bab1e 100644
 +#if canImport(CoreAI)
 +import IndeRunCoreAIProviders
 +#endif
-+import IndeRunOnnxProviders
++import IndeRunNeuralSpeech
 +import IndeRunSwift
  
  @main
@@ -66,14 +26,14 @@ index 127d2c4..a9bab1e 100644
 +    }
 +}
 +
-+/// Times the ONNX or Core AI Articulino package on a device through the public speech API and writes the shared
++/// Times the Core AI Articulino package on a device through the public speech API and writes the shared
 +/// `inderun-speech-benchmark/1` report (`contracts/fixtures/speech/speech-benchmark-report.schema.json`) to
 +/// `Documents/bench.json`, plus a text log (no utterance text) to `Documents/bench.txt`. Runs the
 +/// `first_call_after_prepare` and `render_speed` scenarios with the same metrics as
 +/// `ios/IndeRun/Tests/IndeRunTests/SpeechBenchmarkTests.swift`, so device and Mac numbers compare. The report
 +/// builder is reimplemented here because the demo app cannot import test sources.
 +enum DeviceBenchScratch {
-+    enum BenchError: Error { case coreAIUnavailable, prepareNotReady(String) }
++    enum BenchError: Error { case coreAIUnavailable, onnxRuntimeUnavailable, prepareNotReady(String) }
 +    struct Utterance { let id: String; let locale: String; let text: String }
 +    struct Sample {
 +        let scenario: String, step: String, utteranceId: String, requestedLocale: String
@@ -229,7 +189,8 @@ index 127d2c4..a9bab1e 100644
 +                throw BenchError.coreAIUnavailable
 +                #endif
 +            } else {
-+                makeProvider = { NeuralSpeechProvider(options: NeuralSpeechProviderOptions(modelPackage: package, runtime: OnnxNeuralSpeechRuntime())) }
++                // The ONNX runtime moved to the separate inderun-onnx-swift package; the demo does not link it.
++                throw BenchError.onnxRuntimeUnavailable
 +            }
 +            target["name"] = "articulino_\(package.variant ?? "default")"
 +            target["providerId"] = makeProvider().describe().id
@@ -350,3 +311,48 @@ index 127d2c4..a9bab1e 100644
          }
      }
  }
+diff --git a/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj b/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
+index dd49404..769e240 100644
+--- a/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
++++ b/ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj/project.pbxproj
+@@ -18,6 +18,7 @@
+ 		A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000034 /* IndeRunAppleProviders */; };
+ 		A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* IndeRunOpenAIProviders */; };
+ 		A1000000000000000000000E /* IndeRunNeuralSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000038 /* IndeRunNeuralSpeech */; };
++		A1000000000000000000000D /* IndeRunCoreAIProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000037 /* IndeRunCoreAIProviders */; };
+ 		A20000000000000000000012 /* NeuralCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* NeuralCatalog.swift */; };
+ 		A20000000000000000000022 /* DemoNeuralModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* DemoNeuralModelDownloader.swift */; };
+ 		A20000000000000000000032 /* VoicesLabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000031 /* VoicesLabViewModel.swift */; };
+@@ -77,6 +78,7 @@
+ 				A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */,
+ 				A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */,
+ 				A1000000000000000000000E /* IndeRunNeuralSpeech in Frameworks */,
++				A1000000000000000000000D /* IndeRunCoreAIProviders in Frameworks */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+@@ -179,6 +181,7 @@
+ 				A10000000000000000000034 /* IndeRunAppleProviders */,
+ 				A10000000000000000000035 /* IndeRunOpenAIProviders */,
+ 				A10000000000000000000038 /* IndeRunNeuralSpeech */,
++				A10000000000000000000037 /* IndeRunCoreAIProviders */,
+ 			);
+ 			productName = IndeRunDemo;
+ 			productReference = A10000000000000000000010 /* IndeRunDemo.app */;
+@@ -512,6 +515,16 @@
+ 			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
+ 			productName = IndeRunNeuralSpeech;
+ 		};
++		A10000000000000000000037 /* IndeRunCoreAIProviders */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
++			productName = IndeRunCoreAIProviders;
++		};
++		A10000000000000000000037 /* IndeRunCoreAIProviders */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
++			productName = IndeRunCoreAIProviders;
++		};
+ /* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = A10000000000000000000070 /* Project object */;

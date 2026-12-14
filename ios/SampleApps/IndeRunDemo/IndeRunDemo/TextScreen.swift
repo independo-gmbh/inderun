@@ -16,7 +16,6 @@ struct TextScreen: View {
                     routingDecisionSection
                     availabilitySection
                     cloudSettingsSection
-                    onnxSettingsSection
                     limitationsSection
                 }
                 .padding(20)
@@ -27,7 +26,7 @@ struct TextScreen: View {
 
     private var introSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Run the same text request through IndeRun's capability-based provider routing: Apple Foundation Models on-device, an ONNX Runtime local provider, or a cloud endpoint exposed through the demo proxy.")
+            Text("Run the same text request through IndeRun's capability-based provider routing: Apple Foundation Models on-device or a cloud endpoint exposed through the demo proxy.")
                 .font(.body)
             Text("IndeRun picks the provider automatically from your privacy preference and each provider's reported capabilities.")
                 .font(.footnote)
@@ -64,27 +63,6 @@ struct TextScreen: View {
                 .autocorrectionDisabled()
 
             Text(viewModel.cloudSettingsHint)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var onnxSettingsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("ONNX Local Settings")
-                .font(.headline)
-            Picker("ONNX Model", selection: $viewModel.onnxModelSelection) {
-                ForEach(DemoOnnxModelSelection.allCases) { selection in
-                    Text(selection.title).tag(selection)
-                }
-            }
-            .pickerStyle(.menu)
-
-            if case .downloading(let progress) = viewModel.onnxDownloadState {
-                ProgressView(value: progress)
-            }
-
-            Text(viewModel.onnxSettingsHint)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -255,10 +233,9 @@ struct TextScreen: View {
             Text("Known Limitations")
                 .font(.headline)
             VStack(alignment: .leading, spacing: 4) {
-                Text("• The ONNX Local provider runs against a deterministic fixture runtime by default. Point it at a real bundled/app-managed ModelPackage to exercise actual on-device inference.")
                 Text("• Apple availability depends on device class, OS version, locale, Apple Intelligence state, and model readiness.")
                 Text("• The app never embeds cloud credentials. The demo proxy resolves upstream endpoint and auth server-side.")
-                Text("• The ONNX Local provider does not stream. Streaming under \"Local Only\" therefore requires Apple Foundation Models to be available; otherwise routing refuses the request with CapabilityMismatch.")
+                Text("• Streaming under \"Local Only\" requires Apple Foundation Models to be available; otherwise routing refuses the request with CapabilityMismatch.")
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
