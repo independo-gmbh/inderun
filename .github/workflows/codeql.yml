@@ -47,10 +47,6 @@ jobs:
             timeout-minutes: 45
           - language: swift
             build-mode: manual
-            # swift build pulls in onnxruntime-swift-package-manager (large prebuilt
-            # XCFramework) plus swift-huggingface/swift-transformers/swift-nio/swift-crypto
-            # -- a cold build can exceed the default 30min job timeout.
-            timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,16 +140,15 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
-      # Cache SwiftPM checkouts/build artifacts (repo-root .build) keyed on
-      # Package.resolved so unchanged dependencies (onnxruntime-swift-package-manager's
-      # XCFramework, swift-huggingface, swift-transformers, swift-nio, ...) aren't
-      # re-fetched/re-built on every run.
+      # Cache SwiftPM build artifacts (repo-root .build) keyed on the manifest.
+      # The core package has no external dependencies, so Package.swift is the
+      # only input that changes what is resolved.
       - name: Cache SwiftPM dependencies
         if: matrix.language == 'swift'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .build
-          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
           restore-keys: |
             swiftpm-${{ runner.os }}-
 
