@@ -1,12 +1,18 @@
 import Foundation
 import IndeRunContracts
 
-/// What the composed runtimes of `IndeRunOnnxProviders` and `IndeRunCoreAIProviders` share: the
-/// `limits.memBytes` refusal and the stream that wraps one sentence's synthesis.
-package enum ComposedNeuralSpeechRuntime {
+/// What the composed runtimes (`IndeRunCoreAIProviders`, and the ONNX runtime in inderun-onnx-swift)
+/// share: the `limits.memBytes` refusal and the stream that wraps one sentence's synthesis.
+///
+/// SPI for neural speech runtimes shipped outside this package (e.g. inderun-onnx-swift); not app
+/// API. Changing it is a breaking change for those packages.
+@_spi(IndeRunRuntimeSupport) public enum ComposedNeuralSpeechRuntime {
     /// The refusal reason when the package's `limits.memBytes` exceeds the device memory
     /// (`deviceMemoryBytes`, default `ProcessInfo.physicalMemory`); `nil` when it fits or declares none.
-    package static func memoryRefusal(_ modelPackage: ModelPackage, deviceMemoryBytes: (@Sendable () -> UInt64)?) -> String? {
+    @_spi(IndeRunRuntimeSupport) public static func memoryRefusal(
+        _ modelPackage: ModelPackage,
+        deviceMemoryBytes: (@Sendable () -> UInt64)?
+    ) -> String? {
         guard let needed = modelPackage.limits?.memBytes, needed > 0 else { return nil }
         let device = deviceMemoryBytes?() ?? ProcessInfo.processInfo.physicalMemory
         guard UInt64(needed) > device else { return nil }
@@ -15,7 +21,7 @@ package enum ComposedNeuralSpeechRuntime {
 
     /// Runs `body` as one sentence's stream: it finishes when `body` returns, cancelling the consumer
     /// cancels `body`, and a cancelled `body` ends the stream without an error.
-    package static func stream(
+    @_spi(IndeRunRuntimeSupport) public static func stream(
         _ body: @escaping @Sendable (AsyncThrowingStream<PcmChunk, Error>.Continuation) async throws -> Void
     ) -> AsyncThrowingStream<PcmChunk, Error> {
         AsyncThrowingStream { continuation in
@@ -34,7 +40,10 @@ package enum ComposedNeuralSpeechRuntime {
 
 extension NeuralSpeechRuntimeError {
     /// What a closed runtime throws from `synthesize` (see ``NeuralSpeechRuntime/close()``).
-    package static var runtimeClosed: NeuralSpeechRuntimeError {
+    ///
+    /// SPI for neural speech runtimes shipped outside this package (e.g. inderun-onnx-swift); not
+    /// app API. Changing it is a breaking change for those packages.
+    @_spi(IndeRunRuntimeSupport) public static var runtimeClosed: NeuralSpeechRuntimeError {
         NeuralSpeechRuntimeError(kind: .unavailable, message: "runtime closed", code: "runtime_closed")
     }
 }
@@ -45,7 +54,10 @@ extension NeuralSpeechRuntimeError {
 /// boundary), and ``close()`` closes the executors only after the calls in flight have returned.
 /// Work that runs outside a graph call, such as a Core AI specialization, joins the same count
 /// through ``cancellingOnClose(_:)``.
-package final class SpeechRuntimeLifecycle: @unchecked Sendable {
+///
+/// SPI for neural speech runtimes shipped outside this package (e.g. inderun-onnx-swift); not app
+/// API. Changing it is a breaking change for those packages.
+@_spi(IndeRunRuntimeSupport) public final class SpeechRuntimeLifecycle: @unchecked Sendable {
     private let lock = NSLock()
     private var closed = false
     private var inFlight = 0
@@ -56,13 +68,13 @@ package final class SpeechRuntimeLifecycle: @unchecked Sendable {
     private var executors: [any SpeechGraphExecutor] = []
     private var closing: Task<Void, Never>?
 
-    package init() {}
+    @_spi(IndeRunRuntimeSupport) public init() {}
 
-    package var isClosed: Bool { lock.withLock { closed } }
+    @_spi(IndeRunRuntimeSupport) public var isClosed: Bool { lock.withLock { closed } }
 
     /// Creates an executor and registers it, or returns `nil` when already closed: nothing is built
     /// after `close()`.
-    package func guarded(make: () -> (any SpeechGraphExecutor)?) -> (any SpeechGraphExecutor)? {
+    @_spi(IndeRunRuntimeSupport) public func guarded(make: () -> (any SpeechGraphExecutor)?) -> (any SpeechGraphExecutor)? {
         lock.lock()
         defer { lock.unlock() }
         guard !closed, let executor = make() else { return nil }
@@ -70,7 +82,7 @@ package final class SpeechRuntimeLifecycle: @unchecked Sendable {
         return GuardedExecutor(inner: executor, lifecycle: self)
     }
 
-    package func close() async {
+    @_spi(IndeRunRuntimeSupport) public func close() async {
         let task: Task<Void, Never> = lock.withLock {
             if let closing { return closing }
             closed = true

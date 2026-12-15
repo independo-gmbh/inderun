@@ -7,6 +7,8 @@ import PackageDescription
 // The sources remain under ios/IndeRun/, referenced explicitly via `path:`.
 let package = Package(
     name: "IndeRun",
+    // The floor matches the deployment targets the committed route-core XCFrameworks are built for
+    // (IOS_MIN / MACOS_MIN in scripts/build-route-core-apple.mjs); lowering it means rebuilding them.
     platforms: [
         .iOS(.v16),
         .macOS(.v14)
@@ -33,10 +35,6 @@ let package = Package(
             targets: ["IndeRunOpenAIProviders"]
         ),
         .library(
-            name: "IndeRunOnnxProviders",
-            targets: ["IndeRunOnnxProviders"]
-        ),
-        .library(
             name: "IndeRunNeuralSpeech",
             targets: ["IndeRunNeuralSpeech"]
         ),
@@ -44,14 +42,6 @@ let package = Package(
             name: "IndeRunCoreAIProviders",
             targets: ["IndeRunCoreAIProviders"]
         )
-    ],
-    dependencies: [
-        // ONNX Runtime C/Objective-C bindings for the Apple ONNX Runtime provider family member.
-        // macOS 14 / iOS 16 (this package's platform minimums) are required by this dependency.
-        .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager", from: "1.24.2"),
-        // Hugging Face tokenizer parsing, used by the default ONNX runtime to tokenize model input
-        // without hand-rolling a tokenizer implementation.
-        .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.3")
     ],
     targets: [
         .target(
@@ -94,17 +84,6 @@ let package = Package(
             path: "ios/IndeRun/Sources/IndeRunOpenAIProviders"
         ),
         .target(
-            name: "IndeRunOnnxProviders",
-            dependencies: [
-                "IndeRunCore",
-                "IndeRunContracts",
-                "IndeRunNeuralSpeech",
-                .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager"),
-                .product(name: "Tokenizers", package: "swift-transformers")
-            ],
-            path: "ios/IndeRun/Sources/IndeRunOnnxProviders"
-        ),
-        .target(
             name: "IndeRunNeuralSpeech",
             dependencies: ["IndeRunCore", "IndeRunContracts", "InderunSpeechTextFFI"],
             path: "ios/IndeRun/Sources/IndeRunNeuralSpeech"
@@ -118,7 +97,7 @@ let package = Package(
         ),
         // Consumer-compilation smoke tests. Each depends on exactly one product and
         // proves that product's `@_exported import` chain hands a consumer the types
-        // its own signatures use. IndeRunTests below cannot: it depends on all eight
+        // its own signatures use. IndeRunTests below cannot: it depends on all seven
         // modules directly, which is what hid the missing re-exports until #189.
         // Do not add dependencies to either of these -- the short list is the test.
         .testTarget(
@@ -139,7 +118,6 @@ let package = Package(
                 "IndeRunCore",
                 "IndeRunAppleProviders",
                 "IndeRunOpenAIProviders",
-                "IndeRunOnnxProviders",
                 "IndeRunNeuralSpeech",
                 "IndeRunCoreAIProviders"
             ],

@@ -1,7 +1,7 @@
 import Foundation
 import IndeRunAppleProviders
 import IndeRunContracts
-import IndeRunOnnxProviders
+import IndeRunNeuralSpeech
 
 // The demo's view of contracts/fixtures/speech/neural-model-catalog.json (#260). The shape is pinned
 // by packages/contracts/src/neural-model-catalog.test.ts; catalogEntryToModelPackage is pinned by the
@@ -50,20 +50,26 @@ struct CatalogEntry: Equatable, Sendable, Identifiable {
     let files: [CatalogFile]
     let voices: [CatalogVoice]
 
-    /// The runtime formats this app links a runtime for: Core AI is not linked.
-    private static let demoRuntimeFormats: Set<String> = ["onnx"]
+    /// A downloadable entry: it has files and is not left to a manual install. Whether the app can
+    /// also run it depends on the runtime formats it links (`isInstallable(linking:)`).
+    var hasDownloadableFiles: Bool {
+        reviewStatus != "manual_install" && !files.isEmpty
+    }
 
-    /// An entry the demo can download: it has files, is not left to a manual install, and its runtime
-    /// format is one this app links.
-    var isInstallable: Bool {
-        reviewStatus != "manual_install" && !files.isEmpty && Self.demoRuntimeFormats.contains(runtimeFormat)
+    /// An entry the demo can download and run: downloadable, and its runtime format is one the app links.
+    func isInstallable(linking runtimeFormats: Set<String>) -> Bool {
+        hasDownloadableFiles && runtimeFormats.contains(runtimeFormat)
     }
 
     /// Why an entry that is not installable cannot be downloaded here.
-    var unavailableReason: String {
-        reviewStatus == "manual_install" || Self.demoRuntimeFormats.contains(runtimeFormat)
-            ? (reviewNotes ?? reviewStatus)
-            : "the \(runtimeFormat) runtime is not linked by this demo"
+    func unavailableReason(linking runtimeFormats: Set<String>) -> String {
+        if reviewStatus == "manual_install" || runtimeFormats.contains(runtimeFormat) {
+            return reviewNotes ?? reviewStatus
+        }
+        if runtimeFormat == "onnx" {
+            return "ONNX voices need the separate inderun-onnx-swift package (not linked in this demo)"
+        }
+        return "the \(runtimeFormat) runtime is not linked by this demo"
     }
 
     /// Every file of the entry, weights first, then each voice bundle.

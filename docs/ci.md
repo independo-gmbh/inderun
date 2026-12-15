@@ -63,9 +63,11 @@ apply to Swift: the extractor follows the compiler, so every file `swift build` 
 analyzed, including the checkouts under `.build/`. The Swift job therefore analyzes without
 uploading, drops results located under `.build/` from the SARIF with `jq`, and uploads the
 rest under the same category. Findings in dependencies are not reported anywhere as a
-result, and Dependabot does not update them either: its `swift` run fails because its proxy
-blocks the `download.onnxruntime.ai` binary targets (`egress not allowlisted`). Until that
-changes, `Package.resolved` only moves when someone runs `swift package update` by hand.
+result. Since #313 the root package declares no external dependencies (its one ONNX dependency moved to
+[independo-gmbh/inderun-onnx-swift](https://github.com/independo-gmbh/inderun-onnx-swift), see
+[ADR 026](./architecture/decisions/026-swift-onnx-package-isolation.md)), so there is nothing under `.build/` to
+filter today and no Swift entry in `dependabot.yml`; the filter stays so that a future dependency does not flood the
+results. The Swift analysis no longer needs the longer job timeout the ONNX dependency used to require.
 
 ## Branch Protection
 
@@ -274,7 +276,13 @@ invisible inside this repository and only breaks for someone consuming the publi
   `inderun-consumer-smoke`. Each depends on exactly one product — `IndeRunSwift` and
   `IndeRunOpenAIProviders` respectively — and names contract and core types through it, so
   weakening an `@_exported import` fails `swift test`. `IndeRunTests` cannot catch this: it
-  depends on all six modules directly, which is what hid the problem in the first place.
+  depends on all seven modules directly, which is what hid the problem in the first place.
+
+  The third guard is the `Core has no package dependencies` step in the `Committed route core` job:
+  `swift package show-dependencies --format json` must list no dependencies (the `jq` check fails the job
+  with an error annotation otherwise). It protects the #313 decision: an upstream outage must not break
+  resolution of the core package, so adapters that need an external package live in a separate repository
+  ([ADR 026](./architecture/decisions/026-swift-onnx-package-isolation.md)).
 
   Separately, `swift package diagnose-api-breaking-changes` runs against the PR's base branch,
   scoped to `IndeRunContracts`. That is an ABI check on the generated contract surface, not a
@@ -463,4 +471,4 @@ error and then registers no tasks at all. Revisit when either tool supports AGP'
   cannot statically resolve into a bundled chunk — and critically, `@vite-ignore` also suppresses
   Rollup's "cannot be statically analyzed" warning, so a build-time `onwarn` hook cannot catch
   this class of regression; checking the actual emitted output is the only reliable gate.
-- Dependabot is configured for GitHub Actions, npm, Cargo, Gradle, and Swift Package Manager in the repository. The Swift entry's `directory` is `/`, where `Package.swift` lives, not `ios/IndeRun`, where the sources live.
+- Dependabot is configured for GitHub Actions, npm, Cargo, and Gradle in the repository. There is no Swift entry: the root `Package.swift` has no external dependencies (ADR 026).

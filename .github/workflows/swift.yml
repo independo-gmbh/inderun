@@ -101,10 +101,21 @@ jobs:
       - name: Verify the committed route core
         run: pnpm verify:route-core-apple
 
+      # The core package must resolve with nothing but this repository (#313). The
+      # ONNX Runtime adapter lives in independo-gmbh/inderun-onnx-swift so that an
+      # upstream outage cannot break core resolution; any dependency added to the
+      # root manifest silently undoes that.
+      - name: Core has no package dependencies
+        run: |
+          if ! swift package show-dependencies --format json | jq -e '(.dependencies | length) == 0'; then
+            echo "::error title=Core package gained a dependency::The root Package.swift must declare no package dependencies (#313). An upstream outage must not break core resolution; put dependency-bearing adapters in a separate package."
+            exit 1
+          fi
+
       # First test pass: against the artifact as committed, which is what a
       # consumer resolving this repository by tag would link.
       - name: Run Swift package tests against the committed route core
-        run: swift test
+        run: swift test --cache-path "$RUNNER_TEMP/swiftpm-cache"
 
   rebuilt:
     name: Rebuilt route core

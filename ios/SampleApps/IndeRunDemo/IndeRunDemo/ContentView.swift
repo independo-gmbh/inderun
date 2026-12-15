@@ -27,7 +27,6 @@ struct ContentView: View {
         // Above the tabs: a tab's task is cancelled when the user leaves it, which would abort
         // the model download.
         .task {
-            await viewModel.ensureSelectedOnnxModelDownloaded()
             await viewModel.refreshAvailability()
         }
     }

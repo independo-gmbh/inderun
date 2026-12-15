@@ -5,7 +5,6 @@ import XCTest
 @testable import IndeRunCore
 @testable import IndeRunCoreAIProviders
 @testable import IndeRunNeuralSpeech
-@testable import IndeRunOnnxProviders
 @testable import IndeRunSwift
 
 /// The latency scenarios of the shared corpus (`benchmark` in
@@ -19,15 +18,17 @@ import XCTest
 /// `docs/verification/system-speech.md`.
 ///
 /// Environment (all optional):
-/// - `INDERUN_SPEECH_BENCHMARK_MODEL_DIR`: a model package directory; adds a neural ONNX target.
-/// - `INDERUN_SPEECH_BENCHMARK_MODEL_ID`: the model catalog entry id to record for the neural target
-///   (for example `articulino-de-en-int8`); default is the package id.
 /// - `INDERUN_COREAI_MODEL_DIR`: a Core AI package directory (`format: "coreai"`); adds the `articulino_coreai`
 ///   target on `CoreAINeuralSpeechRuntime` (macOS/iOS 27, #279).
 /// - `INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI`: the model id to record for that target; default is the package id.
 /// - `INDERUN_SPEECH_BENCHMARK_OUT`: a directory, created before the first scenario; each target writes one
 ///   `SpeechBenchmarkReport` there.
 /// - `INDERUN_SPEECH_BENCHMARK_SDK_VERSION`: the SDK version to record, default `dev`.
+///
+/// The neural ONNX target and its variables (`INDERUN_SPEECH_BENCHMARK_MODEL_DIR`,
+/// `INDERUN_SPEECH_BENCHMARK_MODEL_ID`) moved with the ONNX runtime to the separate inderun-onnx-swift package
+/// (`OnnxSpeechBenchmarkTests`, ADR 026). Setting either here fails the run instead of benchmarking the OS voice
+/// alone under a report that looks complete.
 final class SpeechBenchmarkTests: XCTestCase {
     /// What a benchmark runs against: a provider, optionally pinned to one voice. Any provider that
     /// declares `text_to_speech` fits — a neural ONNX or Core ML provider, or the system provider
@@ -61,18 +62,31 @@ final class SpeechBenchmarkTests: XCTestCase {
         }
     }
 
+    /// A benchmark variable this package no longer reads, set anyway.
+    struct MovedVariableError: Error, CustomStringConvertible {
+        let variable: String
+
+        var description: String {
+            "\(variable) configures the neural ONNX benchmark target, which moved to the inderun-onnx-swift package "
+                + "(ADR 026). Run OnnxSpeechBenchmarkTests there with the same variable (see that package's README); "
+                + "for a Core AI package here, use INDERUN_COREAI_MODEL_DIR and "
+                + "INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI."
+        }
+    }
+
+    /// The variables of the neural ONNX target, which this package no longer has.
+    static let movedVariables = ["INDERUN_SPEECH_BENCHMARK_MODEL_DIR", "INDERUN_SPEECH_BENCHMARK_MODEL_ID"]
+
     static func targets(environment: [String: String] = ProcessInfo.processInfo.environment) async throws -> [Target] {
+        if let variable = movedVariables.first(where: { environment[$0] != nil }) {
+            throw MovedVariableError(variable: variable)
+        }
         var targets = [
             Target(
                 name: "apple_system_speech", providerId: AppleSystemSpeechProvider().describe().id,
                 makeProvider: { Built(provider: AppleSystemSpeechProvider()) }
             ),
         ]
-        if let directory = environment["INDERUN_SPEECH_BENCHMARK_MODEL_DIR"] {
-            targets.append(try await neuralTarget(
-                directory: URL(fileURLWithPath: directory), modelId: environment["INDERUN_SPEECH_BENCHMARK_MODEL_ID"]
-            ))
-        }
         if let directory = environment["INDERUN_COREAI_MODEL_DIR"] {
             targets.append(try await neuralTarget(
                 directory: URL(fileURLWithPath: directory), modelId: environment["INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI"],
@@ -90,13 +104,10 @@ final class SpeechBenchmarkTests: XCTestCase {
     }
 
     /// The package at `directory`, with `source` pointed at it, run through the neural speech
-    /// provider `makeProvider` builds (the neural provider on the ONNX runtime by default). `name` defaults to `articulino_<variant>`.
+    /// provider `makeProvider` builds. `name` defaults to `articulino_<variant>`.
     private static func neuralTarget(
         directory: URL, modelId: String?, name: String? = nil,
-        makeProvider: @escaping (ModelPackage) -> Built = { package in
-            let runtime = OnnxNeuralSpeechRuntime()
-            return Built(provider: NeuralSpeechProvider(options: NeuralSpeechProviderOptions(modelPackage: package, runtime: runtime)), runtime: runtime)
-        }
+        makeProvider: @escaping (ModelPackage) -> Built
     ) async throws -> Target {
         let data = try Data(contentsOf: directory.appendingPathComponent("model-package.json"))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -368,6 +379,20 @@ final class SpeechBenchmarkTests: XCTestCase {
     func testImplementsEveryBenchmarkScenarioAndNoOthers() throws {
         let ids = try Self.loadCorpus().benchmark.scenarios.map(\.id).sorted()
         XCTAssertEqual(ids, Self.handlers.keys.sorted())
+    }
+
+    func testRefusesTheMovedOnnxTargetVariables() async {
+        for variable in Self.movedVariables {
+            do {
+                _ = try await Self.targets(environment: [variable: "/nonexistent"])
+                XCTFail("\(variable) was accepted")
+            } catch let error as MovedVariableError {
+                XCTAssertEqual(error.variable, variable)
+                XCTAssertTrue(error.description.contains("OnnxSpeechBenchmarkTests"))
+            } catch {
+                XCTFail("Unexpected error: \(error)")
+            }
+        }
     }
 
     func testRunsEveryScenarioAgainstEveryTarget() async throws {

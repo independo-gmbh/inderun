@@ -1,6 +1,7 @@
 #if canImport(CoreAI)
 import CoreAI
 import Foundation
+@_spi(IndeRunRuntimeSupport) import IndeRunNeuralSpeech
 
 /// A loaded inference function, with the model that owns it.
 @available(iOS 27, macOS 27, *)

@@ -19,22 +19,22 @@
 
 Swift implementation of IndeRun for iOS and macOS.
 
-The package is split into public API, core engine, contracts, and provider targets:
+The package is split into public API, core engine, contracts, and provider targets (seven products, no external
+package dependencies):
 
 - `IndeRunContracts` - generated schema-backed models
 - `IndeRunCore` - host services, router, registry, and error mapping
 - `IndeRunSwift` - public SDK entrypoint
 - `IndeRunAppleProviders` - Apple Foundation Models and Apple system speech providers
 - `IndeRunOpenAIProviders` - OpenAI-compatible cloud provider
-- `IndeRunOnnxProviders` - ONNX Runtime provider family member for developer-supplied/custom
-  local models (see `docs/architecture/onnx-runtime-provider-family.md`)
 - `IndeRunNeuralSpeech` - neural speech provider for developer-supplied text-to-speech model
   packages, played through the host's `audioOutput` or returned as `audio/wav`
 - `IndeRunCoreAIProviders` - neural speech runtime for `coreai` model packages through Apple Core
   AI (iOS 27 / macOS 27); builds to a stub on an SDK without Core AI
 
-Requires iOS 16+ / macOS 14+ (raised from iOS 15 / macOS 12 by `IndeRunOnnxProviders`'s
-dependencies: the official ONNX Runtime SPM bindings and `swift-transformers`).
+Requires iOS 16+ / macOS 14+ (the floor of the committed route-core XCFrameworks). It was raised from iOS 15 /
+macOS 12 by the ONNX Runtime provider's dependencies; that provider now lives in a separate package (see
+[ONNX Runtime on Apple](#onnx-runtime-on-apple)), and the floor stays.
 
 Every target re-exports what its own public API names — `IndeRunCore` re-exports
 `IndeRunContracts`, and the SDK and provider targets re-export `IndeRunCore` (see each target's
@@ -47,7 +47,7 @@ place.
 Products are a separate question from imports. The `IndeRun` product contains the engine and the
 contract types, and no providers — unlike the Android SDK, where `IndeRun.initialize()` registers
 the on-device provider for you, the Swift initializer takes a registry you built. Add
-`IndeRunAppleProviders`, `IndeRunOpenAIProviders`, `IndeRunOnnxProviders` or `IndeRunNeuralSpeech`
+`IndeRunAppleProviders`, `IndeRunOpenAIProviders` or `IndeRunNeuralSpeech`
 (with `IndeRunCoreAIProviders` for its Core AI runtime) for the providers you intend to register; the
 usage example below needs the first two.
 
@@ -57,13 +57,13 @@ Install via Swift Package Manager (consumed by URL and git tag). The line below 
 
 <!-- version:swiftpm-install -->
 ```swift
-.package(url: "https://github.com/independo-gmbh/inderun.git", exact: "0.5.0-rc.17")
+.package(url: "https://github.com/independo-gmbh/inderun.git", exact: "0.5.0")
 ```
 <!-- /version -->
 
 ```swift
 // products: IndeRun, IndeRunCore, IndeRunContracts, IndeRunAppleProviders,
-//           IndeRunOpenAIProviders, IndeRunOnnxProviders, IndeRunNeuralSpeech,
+//           IndeRunOpenAIProviders, IndeRunNeuralSpeech,
 //           IndeRunCoreAIProviders
 ```
 
@@ -138,30 +138,26 @@ release with `disposeArtifact`; routing refuses it on a provider that can only p
 Under the default category the Silent switch mutes speech while the run still completes normally.
 An application that must be heard sets a category such as `.playback` before calling `speak`.
 
-### Custom local ONNX models
+### ONNX Runtime on Apple
+
+The ONNX Runtime provider (`OnnxRuntimeAppleProvider`, id `local.onnx.genai.apple`) and the ONNX neural speech
+runtime (`OnnxNeuralSpeechRuntime`) are **not** part of this package. They live in the separate, opt-in
+[`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package, because its dependencies
+(ONNX Runtime, `swift-transformers`) would otherwise be resolved for every consumer of this one, including apps that
+never use ONNX ([ADR 026](../../docs/architecture/decisions/026-swift-onnx-package-isolation.md), #313). Add it next
+to IndeRun and link its product `IndeRunOnnxProviders` once it is released; the imports and types are unchanged:
 
 ```swift
-import IndeRunOnnxProviders
-
-let modelPackage = ModelPackage(
-    files: Files(config: nil, external: nil, filesRequired: ["model.onnx"], tokenizer: "tokenizer.json"),
-    format: .onnx,
-    id: "my-onnx-model",
-    integrity: nil, license: nil, limits: nil, runtime: nil,
-    source: Source(ref: "my-model", sourceType: .bundled),
-    tasks: ["text_to_text"],
-    version: "1.0"
-)
-try registry.register(OnnxRuntimeAppleProvider(options: OnnxProviderOptions(modelPackage: modelPackage)))
+// Once released; no version exists yet.
+.package(url: "https://github.com/independo-gmbh/inderun-onnx-swift.git", from: "0.1.0")
 ```
 
-Defaults to `SystemOnnxGenAiRuntime` (official ONNX Runtime SPM bindings + `swift-transformers`
-tokenization, greedy decoding, no KV-cache reuse). Pass `runtime:` in `OnnxProviderOptions` to
-supply a different `OnnxGenAiRuntime` implementation, or `createFixtureOnnxRuntime()` for demos
-and tests. A provider that built the default runtime owns it: keep the provider and call
-`await provider.close()` once no engine routes to it, to release the loaded model (`IndeRun.close()`
-does not close providers you registered). A runtime you passed in is yours to close. See `docs/architecture/onnx-runtime-provider-family.md#apple-implementation` for the
-model IO contract, source-type support, and error mapping.
+It is not released yet: there is no tag while the upstream ONNX Runtime SwiftPM package is unavailable. See the
+package's README for its current status. Until then, an app moving to 0.6 drops the `IndeRunOnnxProviders` product and
+its ONNX code, and links `IndeRunNeuralSpeech` directly if it reached it through that product's re-export (see
+[`docs/migration.md`](../../docs/migration.md#swift-onnx-runtime-moved-to-inderun-onnx-swift)). Android and Web ship ONNX unchanged. The model IO contract, source-type
+support and error mapping are in
+[`docs/architecture/onnx-runtime-provider-family.md`](../../docs/architecture/onnx-runtime-provider-family.md#apple-implementation).
 
 ### Neural speech
 
@@ -186,7 +182,8 @@ model registers without clashes. `speak` plays through the host's `audioOutput`
 `generateSpeech` returns an `audio/wav` artifact of at most 16 MiB and needs no audio output.
 `prepare()` loads the model ahead of the first call.
 
-`OnnxNeuralSpeechRuntime()` (in `IndeRunOnnxProviders`, which re-exports `IndeRunNeuralSpeech`) runs
+`OnnxNeuralSpeechRuntime()` (in `IndeRunOnnxProviders` of the separate `inderun-onnx-swift` package, which re-exports
+`IndeRunNeuralSpeech`; see [ONNX Runtime on Apple](#onnx-runtime-on-apple)) runs
 `pipeline: "articulino"` packages through ONNX Runtime on the CPU execution provider. The package
 sits in one directory, as `tools/neural-speech/README.md` writes it:
 
@@ -200,7 +197,8 @@ voices/<id>.safetensors
 The directory comes from the package `source`: `filesystem` (`ref` is the path), `bundled` (relative
 to the app bundle's resources) or `app_managed` (relative to Application Support); other source
 types are refused with the reason in `availability`. Declared checksums are verified at `prepare()`.
-The runtime has no German frontend for digits yet: write numbers as words until it lands.
+German numbers, dates and abbreviations are written out before sentence splitting
+([ADR 023](../../docs/architecture/decisions/023-german-text-frontend.md)).
 
 #### Core AI
 
@@ -238,7 +236,8 @@ or on an SDK without it, the provider reports `available: false` with the reason
 back. `prepare` also runs each function once at the smallest shapes, so loading happens there; the first sentence
 after it can still be slower than later ones (2,045 ms against 603 ms to first audio on the iPhone 15). The export
 fixes the input shapes: a text longer than 257 tokens, more than 1,024 frames or a voice whose prompt length is not
-125 is refused with a `capability` error before Core AI runs, and a package with such a voice is unavailable. As with the ONNX runtime, write numbers as words.
+125 is refused with a `capability` error before Core AI runs, and a package with such a voice is unavailable. As with the ONNX runtime, German numbers, dates and abbreviations are
+written out first (ADR 023).
 
 The factory builds the runtime, so the provider owns it. Keep the provider and call `await provider.close()` once no
 engine routes to it any more: that releases the loaded models. `IndeRun.close()` does not close providers you

@@ -3,7 +3,6 @@ import Foundation
 import IndeRunContracts
 import XCTest
 @testable import IndeRunCore
-@testable import IndeRunOnnxProviders
 
 final class ModelPackageDirectoryTests: XCTestCase {
     private func package(source: Source?, checksums: [String: String]? = nil) -> ModelPackage {
@@ -67,19 +66,6 @@ final class ModelPackageDirectoryTests: XCTestCase {
             { _ = try ModelPackageDirectory.resolve(self.package(source: Source(ref: nil, sourceType: .programmatic))) },
             contains: "'programmatic' sources are resolved by the application."
         )
-    }
-
-    func testTheOnnxWrapperNamesTheApplicationRuntimeForProgrammaticSources() {
-        XCTAssertThrowsError(
-            try LoadedSessionBox.resolveDirectory(package(source: Source(ref: nil, sourceType: .programmatic)))
-        ) { error in
-            let error = error as? OnnxRuntimeError
-            XCTAssertEqual(error?.kind, .capability)
-            XCTAssertEqual(
-                error?.message,
-                "model source unavailable: 'programmatic' sources require an application-supplied OnnxGenAiRuntime."
-            )
-        }
     }
 
     func testRegistryAndRemoteAreDeferred() {
