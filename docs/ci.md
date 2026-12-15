@@ -58,6 +58,15 @@ require the `Analyze (*)` contexts — see Branch Protection below. A change to
 `codeql.yml` itself is therefore not exercised by a PR into `dev`; after merging one, start
 a run with `gh workflow run codeql.yml --ref dev` rather than waiting for the schedule.
 
+**Kotlin version and CodeQL.** The `java-kotlin` analysis extracts through the Kotlin compiler, and the
+extractor refuses a compiler newer than it supports: the build fails with "Kotlin version 2.5.0 is too recent.
+CodeQL currently supports versions below 2.4.30". `Analyze (java-kotlin)` is required on PRs into `main`, and
+nothing on `dev` runs it before the release PR, so a Kotlin bump that outpaces CodeQL blocks the release. The
+Kotlin version is the `org.jetbrains.kotlin.plugin.compose` plugin version in `android/build.gradle.kts`. It stays
+on 2.4.x, and `dependabot.yml` ignores `>= 2.4.30` for that plugin, until the default CodeQL bundle supports 2.5
+(support is merged in `github/codeql` but not in CLI 2.27.7). Then remove the ignore and let Dependabot bump it.
+To check a Kotlin bump before it reaches a release PR, run `gh workflow run codeql.yml --ref <branch>`.
+
 **SwiftPM dependencies are filtered out of the Swift results.** `paths-ignore` does not
 apply to Swift: the extractor follows the compiler, so every file `swift build` compiles is
 analyzed, including the checkouts under `.build/`. The Swift job therefore analyzes without
