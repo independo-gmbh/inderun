@@ -216,11 +216,11 @@ importers:
         specifier: 0.9.12
         version: 0.9.12(@emnapi/runtime@1.11.3)(prettier@3.10.2)(typescript@6.0.3)
       '@capacitor/core':
-        specifier: 8.6.0
-        version: 8.6.0
+        specifier: 9.1.1
+        version: 9.1.1
       '@independo/capacitor-inderun':
         specifier: 1.4.0
-        version: 1.4.0(@capacitor/core@8.6.0)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
+        version: 1.4.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
       '@independo/inderun-contracts':
         specifier: 0.6.0
         version: 0.6.0
@@ -552,8 +552,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@capacitor/core@8.6.0':
-    resolution: {integrity: sha512-9F2zzuGYTJu+wqmQSEmqnFBfGrhC/njjMCfmxbvg9mq8xJT4wNh5pxbMFZxvW/yDhYJWPEBFQxeqzfo1gKrvxg==}
+  '@capacitor/core@9.1.1':
+    resolution: {integrity: sha512-0gHa12oHr3CPG7MzzPY9psCKDJlcyCNNRE3PEJ7ZaiH+TZs9lZM8kve9p/sJM2YPGLSnOzCNUoCoJH2+JtZqzQ==}
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -5555,8 +5555,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6019,7 +6019,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@capacitor/core@8.6.0':
+  '@capacitor/core@9.1.1':
     dependencies:
       tslib: 2.9.1
 
@@ -6504,9 +6504,9 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@independo/capacitor-inderun@1.4.0(@capacitor/core@8.6.0)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
+  '@independo/capacitor-inderun@1.4.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
     dependencies:
-      '@capacitor/core': 8.6.0
+      '@capacitor/core': 9.1.1
       '@independo/inderun-contracts': 0.6.0
       '@independo/inderun-web': 0.6.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
     transitivePeerDependencies:
@@ -8608,7 +8608,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -11402,7 +11402,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.2: {}
+  ws@8.23.1: {}
 
   xtend@4.0.2: {}
 
