@@ -37,8 +37,9 @@ System speech adapters put a platform's own text-to-speech behind the canonical 
   playback and artifact; volume applies to playback only, as attenuation of this utterance and never the device or
   master volume. A control is applied only when the engine's plan says so and is reported through `reportSpeech`; an
   omitted one is left unset on the platform, so a request without controls speaks with the user's own system settings.
-  Android's rate and pitch outlive the utterance, so one an earlier utterance set is restored to the user's system
-  text-to-speech default before the next utterance that does not set it; when the platform refuses that restore twice,
+  Android's rate and pitch outlive the utterance and cannot be unset, so once an utterance has set one, every later
+  utterance that does not set it first puts back the user's current system text-to-speech default (read each time, so
+  a change in the system settings is followed); when the platform refuses that restore twice,
   the attempt ends before commit with `CapabilityMismatch` / `speech_settings_not_restored` and the next utterance tries
   again. A required control the platform refuses, or on Android a required volume the engine no longer applies, ends
   before commit with `CapabilityMismatch` / `speech_control_unsupported`, so fallback stays possible; a preferred one

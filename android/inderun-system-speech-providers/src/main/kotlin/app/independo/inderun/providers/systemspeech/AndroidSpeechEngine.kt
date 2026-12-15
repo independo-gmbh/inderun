@@ -60,7 +60,7 @@ interface AndroidSpeechEngine {
      * Sets the speech rate of the next [speak] or [synthesize] (`TextToSpeech.setSpeechRate`; 1.0 is
      * normal). Like [select] it is shared engine state and stays set for every later utterance, so
      * the provider calls it only for an utterance that applies a rate, and calls [resetSpeechRate]
-     * before the next one that does not.
+     * before every later one that does not.
      *
      * @return false when the platform refuses the value (`TextToSpeech.ERROR`).
      */
@@ -72,7 +72,8 @@ interface AndroidSpeechEngine {
     /**
      * Undoes an earlier [setSpeechRate]: sets the user's own default rate, the one the platform uses
      * for an app that never set one. The platform engine reads it from the system text-to-speech
-     * settings. The default sets 1.0, for an engine that cannot tell.
+     * settings on every call, so a change the user made since is picked up. The default sets 1.0,
+     * for an engine that cannot tell.
      *
      * @return false when the platform refuses the value.
      */
