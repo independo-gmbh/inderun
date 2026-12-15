@@ -70,6 +70,14 @@ updates:
     # lockfile age check in CI.
     cooldown:
       default-days: 7
+    # CodeQL's Kotlin extractor rejects compilers it does not know ("Kotlin
+    # version 2.5.0 is too recent. CodeQL currently supports versions below
+    # 2.4.30"), and `Analyze (java-kotlin)` is a required check on PRs into
+    # main. Stay on 2.4.x until a CodeQL bundle ships 2.5 support, then drop
+    # this entry. See docs/ci.md, "Kotlin version and CodeQL".
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.4.30"]
     groups:
       gradle-routine:
         patterns:

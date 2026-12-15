@@ -3,6 +3,157 @@
 IndeRun is pre-1.0: a breaking change bumps the minor version. Each section lists what an application or provider
 author has to change, per platform. The release notes carry the same changes commit by commit.
 
+## 0.6 → 0.7
+
+0.7 adds speech controls: speaking rate, pitch and playback volume per request
+([ADR 025](./architecture/decisions/025-speech-controls.md), issue #311). A required control must never be dropped on
+the way to an engine that cannot honour it, so the contract version moves to 1.1. That version change is the break for
+every application. The rest only affects code that builds requests, options, providers or speech engines by hand.
+
+### Schema version 1.1, one version at a time
+
+Every run-scoped document carries `schemaVersion` `"1.1"`: `TaskRequest`, `TaskResult`, `StreamRunHandle`,
+`StreamEvent`, `StreamTerminalOutcome`, `IndeRunError` and `ExecutionProvenance`. A 0.7 engine accepts and emits only
+`"1.1"`. A request with `"1.0"`, any other value or none fails validation before routing with `Internal`
+(`details.validationIssues`). There is no window where both versions are accepted.
+
+- **Facades: nothing to change.** `generateText()`, `streamText()`, `speak()`, `generateSpeech()` and `listVoices()`
+  set the version themselves.
+- **Hand-built requests.** Change `schemaVersion: "1.0"` to `"1.1"` in every request you pass to `run()` or `stream()`,
+  in stored fixtures, and in code that compares the version of a result, stream event or error.
+- **Swift.** `SchemaVersion` has one case, `.the11`; `.the10` is gone. The convenience initializers of `TaskRequest`,
+  `TaskResult` and `IndeRunError` take `schemaVersion: SchemaVersion` (default `.the11`) instead of a `String`, so an
+  unknown string can no longer be turned into the default. Drop a `schemaVersion: "1.0"` argument, or pass `.the11`.
+- **Kotlin.** `SchemaVersion.V1_0` is gone; use `SchemaVersion.V1_1`, or leave the default.
+- **Raw JSON entry points.** A bridge or host that turns raw JSON into a request checks it before decoding, because
+  `Codable` and a hand-written parser drop an unknown key and a misspelled required control would decode as no control:
+  `RawTaskRequestValidation.issues(_:)` on Swift and `rawTaskRequestIssues(JSONObject)` on Kotlin. They cover
+  `schemaVersion` and the closed control objects. The Web engine validates the whole request with the schema, as
+  before.
+
+**Mixed versions fail closed.** A 0.5 or 0.6 engine or bridge rejects a 1.1 document before execution (the Web engine's
+schema check, Swift `SchemaVersion` decoding, the Kotlin bridge's `parseSchemaVersion`), and a 0.7 engine rejects a 1.0
+one. So an application, a bridge and the SDKs underneath it move to 0.7 together; a control is never stripped on the way
+to an old engine, the request is refused first. See ADR 025 section 5.
+
+### Speech controls in requests
+
+Two request fields are new; both are optional, and a request without them routes and speaks exactly as in 0.6.
+
+- `speech.controls` holds `speakingRate` and `pitch`, each `{ value, requirement? }`: a multiplier of the voice's
+  normal setting, finite and above 0. `requirement` is `"preferred"` (the default) or `"required"`.
+- `delivery.playback.volume` is `{ value, requirement? }` from 0 to 1: attenuation of this utterance only, never the
+  device volume. `delivery.playback` is allowed only when `delivery.mode` is `playback`, so an artifact request cannot
+  carry a volume.
+
+`speech.controls`, `delivery.playback` and the control values are the first closed request objects
+(`additionalProperties: false`): an unknown control, an unknown requirement or a value outside the domain fails
+validation instead of being ignored. A preferred control that the bound voice cannot honour is left out and reported; a
+required one is met or the provider is rejected. Nothing is clamped or approximated. The
+[speech guide](./guides/speech.md#speech-rate-pitch-and-volume) has examples.
+
+The generated memberwise initializers grow on Swift, and the positional constructors on Kotlin: `SpeechInput` gains
+`controls`, `OutputDeliveryRequest` gains `playback`. Pass `nil` / `null`, or use named arguments.
+
+### Speech options split by delivery
+
+The speech facades split their options into what every call takes and what only one delivery can honour:
+`SpeechOptions` (text, locale, `localeMatch`, voice, `controls` and the execution fields), `SpeakOptions` (adds
+`playback`) and `GenerateSpeechOptions` (adds `mediaTypes` and `destinationRef`).
+
+- **Web.** Source-compatible. `SpeakOptions` and `GenerateSpeechOptions` extend `SpeechOptions`, which is now exported
+  (the old internal `SpeechCommonOptions` is gone), as are `SpeechControls` and `SpeechPlaybackControls`.
+  `GenerateSpeechOptions.playback` is typed `never`; a JavaScript caller that passes one anyway has it refused by
+  validation, never dropped.
+- **Swift.** `GenerateSpeechOptions` wraps a `SpeechOptions`, not a `SpeakOptions`: write
+  `GenerateSpeechOptions(SpeechOptions(text, locale: …))`. `SpeakOptions` wraps `SpeechOptions` too
+  (`SpeakOptions(SpeechOptions(…), playback: …)`, or the flat `SpeakOptions(_:locale:…)`, which gains `controls:` and
+  `playback:` parameters). Its fields stay readable and writable as before through dynamic member lookup.
+- **Kotlin.** `SpeakOptions` is `SpeakOptions(speech: SpeechOptions, playback: PlaybackControls?)` with a secondary
+  constructor that takes the common fields flat; `GenerateSpeechOptions` takes a `SpeechOptions` instead of a
+  `SpeakOptions`. `copy(...)` and `componentN` of `SpeakOptions` now see `speech` and `playback`, and the flat
+  constructor gains `controls` and `playback` after `voice`, so call it with named arguments.
+
+`listVoices()` gains `includeControls` and `includeUnavailable` on all three SDKs, and `SpeechVoiceInfo` gains
+`controls` (one `SpeechVoiceControl` per control and delivery) and `available`. Both are absent unless asked for. On
+Kotlin, `SpeechVoiceInfo` is a data class whose constructor, `copy` and `componentN` gained the parameters.
+
+### Outcomes: `speech.controls[]` in the output
+
+`TaskOutput.speech.controls[]` (`SpeechOutput.controls` on Swift and Kotlin, `SpokenSpeech.speech` /
+`GeneratedSpeech.speech` in the facades) holds one `SpeechControlOutcome` per requested control, in request order: `id`,
+`requested`, `effective` (the value the platform accepted, not a measurement), `status` (`applied` or `not_applied`),
+`method` (`platform_synthesis` or `playback_attenuation`) and, for `not_applied`, `reason` (`unsupported`,
+`out_of_range`, `range_unknown`, `availability_unknown`, `provider_rejected` or `not_reported`). It is absent when the
+request named no controls. A cancelled playback keeps the records reported before the stop and records the rest as
+`not_reported`. On Swift the generated `SpeechOutput` memberwise initializer gains `controls`.
+
+### New rejection reasons and error codes
+
+- **Route rejections.** The planner's reason codes (route plan, `ExecutionProvenance.routeRejections`) gain
+  `speech_control_unsupported` (no voice the provider could bind supports a required control for the requested
+  delivery) and `speech_control_out_of_range` (one supports it, but not the value). When no provider remains, routing
+  fails with `CapabilityMismatch`, as for any other requirement. An exhaustive Swift `switch` over the generated `Code`,
+  or a Kotlin `when`, must handle both.
+- **Error details.** `CapabilityMismatch` with `details.code: "speech_control_unsupported"` when the platform refuses a
+  required control just before commit (fallback-eligible); on Android also `speech_settings_not_restored` when the
+  engine twice refuses to restore the user's default rate or pitch. `Internal` with
+  `details.code: "control_plan_mismatch"` when a candidate's control plan does not match the request (no attempt is
+  made), and `"output_mismatch"` when a completed run's control records are inconsistent or a required control was not
+  applied.
+
+### Provider authors
+
+- **Declaring controls.** A `text_to_speech` provider that applies controls declares them per task:
+  `ProviderDescriptor.taskCapabilities[].controls[]`, one `SpeechControlDeclaration` (`id`, `valueKind`, `phase`,
+  `lifetime`, `deliveries`). It reports live support in `ProviderDynamicCapabilities.taskCapabilities[].controlStates[]`
+  (Swift and Kotlin `ProviderTaskAvailability.controlStates`), one `SpeechControlState` per id and delivery with
+  `available`, `reason` and a `range` (`min`, `max`, `default`, `step`), and per voice in
+  `ProviderVoice.controlStates[]`, which overrides the task state field by field. Absent `available` or an absent range
+  means unknown, and unknown never satisfies a required control. A contradictory declaration makes the control
+  unsupported for that provider. A provider that declares nothing changes nothing: a preferred control is recorded
+  `not_applied` / `not_reported`, and a required one never routes to it. The generated `ProviderTaskCapability`,
+  `ProviderTaskAvailability` and `ProviderVoice` initializers grow accordingly; see
+  [providers.md](./architecture/providers.md#provider-contract).
+- **Applying the plan.** `RunContext` and `ProviderStreamContext` gain `controls`, the candidate's control application
+  plan (`decision: apply` or `omit` with a reason, per requested control, already checked against the request), and
+  `reportSpeech(speech)`, which a streaming speech provider calls once it knows its locale, voice and control records,
+  so a cancelled stream keeps them. A completed run returns the records in its output's `speech`. A provider must not
+  report a control as applied that the platform did not accept. On Swift and Kotlin both members have defaults; on the
+  Web `reportSpeech` is a required member of `RunContext`, so a hand-built context, such as a test fake, must add it.
+- **Planner input.** Code that calls `@independo/inderun-route-core-wasm`'s `planRouteJson` directly gets the new
+  `task.controls[]` input and `candidates[].controls[]` output. The generated Swift `RoutePlannerInputTask` and
+  `Candidate` memberwise initializers gain `controls`.
+
+**Custom system speech engines.**
+
+- **Android.** `AndroidSpeechEngine` gains `setSpeechRate(rate)` and `setPitch(pitch)` without defaults, so a custom
+  engine must implement them (return `false` when the platform refuses the value). `resetSpeechRate()` and
+  `resetPitch()` default to setting 1.0; override them to restore the user's own default. `speakWithTimings` gains a
+  `volume` parameter, so an override must add it. Set `attenuatesPlayback` to `true` only when the override applies that
+  volume; the provider declares `playback.volume` only then.
+- **Web.** `SystemSpeechUtterance` gains optional `rate`, `pitch` and `volume`. A custom `SystemSpeechRuntime` must
+  apply them when present, because the provider reports them as applied.
+- **Apple.** No public seam changes.
+
+### Neural speech
+
+The neural speech family declares no speech controls. The Articulino `speed` and `pauseMs` stay runtime options and
+are not requested through `speech.controls`.
+
+### Swift: inderun-onnx-swift
+
+`inderun-onnx-swift` requires IndeRun with `.upToNextMinor` and builds on the types that changed above (the speech and
+delivery inputs, the route candidates, the schema version). It needs a matching release before a Swift app that uses
+`IndeRunOnnxProviders` can move to 0.7; until then such an app stays on 0.6.
+
+### Capacitor
+
+The Capacitor bridge pins one core version, and a bridge built for 0.6 (capacitor-inderun 1.4.x) cannot resolve 0.7.
+It adopts schema 1.1 and the speech controls in its next minor release (#250), which moves its npm, SwiftPM and Maven
+dependencies to 0.7 together; see the [compatibility matrix](release.md#compatibility-matrix). Until then, Capacitor
+apps keep sending `schemaVersion: "1.0"` to the 1.4.x bridge.
+
 ## 0.5 → 0.6
 
 ### Swift: ONNX Runtime moved to inderun-onnx-swift

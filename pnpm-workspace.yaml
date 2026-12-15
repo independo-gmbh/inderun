@@ -31,6 +31,29 @@ overrides:
   # GHSA-wjr9-j795-jxcr: fast-uri. Pulled in via ajv, which accepts ^3.0.1, so
   # the caret range keeps it off 4.x.
   fast-uri@<3.1.9: ^3.1.9
+  # GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh: cross-spawn
+  # command and argument injection on Windows. Pulled in via eslint and execa
+  # (semantic-release), which accept ^7.0.x.
+  cross-spawn@<7.1.1: ^7.1.1
+  # GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff: css-what stack
+  # exhaustion and delimiter re-emission. Pulled in via astro -> svgo ->
+  # css-select 6, which still asks for ^7; css-select 7 already moved to ^8.
+  css-what@<8.1.0: ^8.1.0
+  # GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c: glob ignore-pattern bypass and
+  # missing brace-expansion limit. Pulled in via quicktype ->
+  # typescript-json-schema, which still asks for ^13.
+  glob@<14.0.6: ^14.0.6
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: minimatch globparts DoS and
+  # escape() mismatch. Scoped to eslint and typescript-eslint, whose newer
+  # releases already ask for ^11. Not global: typedoc 0.28 (website API
+  # reference) calls Minimatch#matchOne, which minimatch 11 made private, and no
+  # patched 10.x exists. typedoc only matches the website's own entry globs.
+  "@eslint/config-array>minimatch": ^11.0.8
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.8
+  "eslint>minimatch": ^11.0.8
+  # GHSA-37g9-w4hg-h9qr: ws memory exhaustion through automatic pong replies.
+  # Pulled in via happy-dom (^8.21.0).
+  ws@<8.23.0: ^8.23.0
 allowBuilds:
   esbuild: true
   # Node-only extras pulled in by @huggingface/transformers. The demo runs the ONNX provider in the

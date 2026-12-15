@@ -1,10 +1,17 @@
 package app.independo.inderun.demo
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DemoUiStateTest {
+    @Test
+    fun describeAudioDuration_showsWholeMillisecondsOfAudio() {
+        assertEquals("2367 ms audio", describeAudioDuration(2367.0833333333335))
+        assertEquals("unknown duration", describeAudioDuration(null))
+    }
+
     @Test
     fun canRun_requiresNonBlankPrompt() {
         val blankPromptState = DemoUiState(prompt = "   ")
