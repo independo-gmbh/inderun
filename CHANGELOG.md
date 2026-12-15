@@ -1,3 +1,29 @@
+## [0.6.0](https://github.com/independo-gmbh/inderun/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* **swift:** Swift consumers that use the `IndeRunOnnxProviders` product must add the
+separate inderun-onnx-swift package; the root package no longer depends on
+onnxruntime-swift-package-manager. See docs/migration.md.
+
+### Bug Fixes 🛠️
+
+* **swift:** move IndeRunOnnxProviders out of the root package ([dd056a2](https://github.com/independo-gmbh/inderun/commit/dd056a25ade406da3085f711ce39e3d3eea06219))
+
+### Documentation 📚
+
+* **verification:** record the 0.5.0 release smoke check ([11fd4ed](https://github.com/independo-gmbh/inderun/commit/11fd4ed362807f61987d797a934f4316c565e925))
+
+### Miscellaneous Chores 🛠️
+
+* **github:** add a device report issue template and SECURITY.md ([dacedcc](https://github.com/independo-gmbh/inderun/commit/dacedcc7de3a2d4faff8af1d9bb0b5cf51c9692d))
+* **website:** align the root README's Kotlin Gradle plugin version ([40de33b](https://github.com/independo-gmbh/inderun/commit/40de33b307af94204787b49a851c0021e5982ff7))
+* **website:** license the documentation under CC BY-SA 4.0 ([aa1a32d](https://github.com/independo-gmbh/inderun/commit/aa1a32d07fee5e01b88d48c25ed718b458a44975))
+* **website:** list the generated API reference in its own sitemap ([8214eaf](https://github.com/independo-gmbh/inderun/commit/8214eafe4bab61b6b4e2c1c0af1a9036117f6464))
+* **website:** open the root README with the IndeRun icon header ([6de701f](https://github.com/independo-gmbh/inderun/commit/6de701fda1004af86cb21797005751b908896d36))
+* **website:** pin the stable Capacitor plugin 1.3.0 ([2454efa](https://github.com/independo-gmbh/inderun/commit/2454efaa7b9c2c5148798374f0c263da4a754c31))
+* **website:** show the Capacitor plugin's speech calls ([f1a0b75](https://github.com/independo-gmbh/inderun/commit/f1a0b75c7f39d73b220caaacde36a56bc13f8c3c))
+
 ## [0.5.0](https://github.com/independo-gmbh/inderun/compare/v0.4.0...v0.5.0) (2026-11-10)
 
 ### ⚠ BREAKING CHANGES
