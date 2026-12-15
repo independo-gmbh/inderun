@@ -18,22 +18,36 @@ package it depended on (`microsoft/onnxruntime-swift-package-manager`) has retur
 - Swift apps that link `IndeRunOnnxProviders`, that is, that use `OnnxRuntimeAppleProvider` (`local.onnx.genai.apple`)
   or `OnnxNeuralSpeechRuntime`.
 - Capacitor apps on iOS that use the `onnx` provider or a neural speech `runtime: "onnx"`. The bridge drops ONNX on iOS
-  and gets a native registration hook for it in capacitor-inderun 1.4.0; see that release's notes.
+  and gets a native registration hook for it in its next minor release, capacitor-inderun 1.4.0; see that release's
+  notes.
 
 Swift apps that never used ONNX change nothing, and now no longer resolve ONNX Runtime at all.
 
-**What to change.** Add the second package next to IndeRun and link its `IndeRunOnnxProviders` product. Imports and
-types are unchanged, because the product keeps its name:
+**Status.** Blocked upstream: `inderun-onnx-swift` has no release while the ONNX Runtime SwiftPM package is
+unavailable, so Apple ONNX cannot be installed with 0.6.0 until it is released. Android and Web ONNX are unchanged. The
+Apple platform floor stays iOS 16 / macOS 14.
+
+**What to change today.** Until `inderun-onnx-swift` is released:
+
+1. Remove the `IndeRunOnnxProviders` product from your target, and remove the code that uses it: the
+   `OnnxRuntimeAppleProvider` registration and every `OnnxNeuralSpeechRuntime` you build. Route those requests to
+   another provider, such as Apple Foundation Models, system speech or Core AI on iOS/macOS 27.
+2. If your code reached `IndeRunNeuralSpeech` (or `IndeRunCore`) only through that product's re-export (see the
+   0.4 → 0.5 note on the wider re-export below), link the `IndeRunNeuralSpeech` product, and `IndeRun` if you use the
+   facade, directly. Without that step the imports stop compiling.
+
+The alternative is to stay on IndeRun 0.5.x, but 0.5.x depends on the unavailable ONNX Runtime package and no longer
+resolves without a cached copy of it.
+
+**Once `inderun-onnx-swift` is released.** Add the second package next to IndeRun and link its `IndeRunOnnxProviders`
+product. Imports and types are unchanged, because the product keeps its name:
 
 ```swift
+// Once released; no version exists yet.
 .package(url: "https://github.com/independo-gmbh/inderun-onnx-swift.git", from: "0.1.0")
 ```
 
 The new package has its own semver and requires IndeRun with `.upToNextMinor`.
-
-**Status.** Blocked upstream: `inderun-onnx-swift` has no release while the ONNX Runtime SwiftPM package is
-unavailable, so Apple ONNX cannot be installed from 0.6.0 until it is released. Android and Web ONNX are unchanged. The
-Apple platform floor stays iOS 16 / macOS 14.
 
 **Neural speech SPI.** The ONNX neural speech runtime uses `@_spi(IndeRunRuntimeSupport)` symbols of
 `IndeRunNeuralSpeech`. They are not app API; only authors of a runtime in another package see them.

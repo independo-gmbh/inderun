@@ -59,7 +59,7 @@ safe: it moves only when its maintainers move it.
 
 Android and Web are unchanged: ONNX Runtime still ships there as `inderun-onnx-providers` and
 `@independo/inderun-web/onnx`. The iOS demo app no longer includes ONNX. The Capacitor bridge drops ONNX on iOS and
-gets a native registration hook in a later release (planned in capacitor-inderun); this ADR does not define it.
+gets a native registration hook in its next minor release, capacitor-inderun 1.4.0; this ADR does not define it.
 
 ## Alternatives considered
 

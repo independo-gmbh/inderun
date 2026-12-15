@@ -145,14 +145,17 @@ runtime (`OnnxNeuralSpeechRuntime`) are **not** part of this package. They live 
 [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package, because its dependencies
 (ONNX Runtime, `swift-transformers`) would otherwise be resolved for every consumer of this one, including apps that
 never use ONNX ([ADR 026](../../docs/architecture/decisions/026-swift-onnx-package-isolation.md), #313). Add it next
-to IndeRun and link its product `IndeRunOnnxProviders`; the imports and types are unchanged:
+to IndeRun and link its product `IndeRunOnnxProviders` once it is released; the imports and types are unchanged:
 
 ```swift
+// Once released; no version exists yet.
 .package(url: "https://github.com/independo-gmbh/inderun-onnx-swift.git", from: "0.1.0")
 ```
 
 It is not released yet: there is no tag while the upstream ONNX Runtime SwiftPM package is unavailable. See the
-package's README for its current status. Android and Web ship ONNX unchanged. The model IO contract, source-type
+package's README for its current status. Until then, an app moving to 0.6 drops the `IndeRunOnnxProviders` product and
+its ONNX code, and links `IndeRunNeuralSpeech` directly if it reached it through that product's re-export (see
+[`docs/migration.md`](../../docs/migration.md#swift-onnx-runtime-moved-to-inderun-onnx-swift)). Android and Web ship ONNX unchanged. The model IO contract, source-type
 support and error mapping are in
 [`docs/architecture/onnx-runtime-provider-family.md`](../../docs/architecture/onnx-runtime-provider-family.md#apple-implementation).
 
@@ -194,7 +197,8 @@ voices/<id>.safetensors
 The directory comes from the package `source`: `filesystem` (`ref` is the path), `bundled` (relative
 to the app bundle's resources) or `app_managed` (relative to Application Support); other source
 types are refused with the reason in `availability`. Declared checksums are verified at `prepare()`.
-The runtime has no German frontend for digits yet: write numbers as words until it lands.
+German numbers, dates and abbreviations are written out before sentence splitting
+([ADR 023](../../docs/architecture/decisions/023-german-text-frontend.md)).
 
 #### Core AI
 
@@ -232,7 +236,8 @@ or on an SDK without it, the provider reports `available: false` with the reason
 back. `prepare` also runs each function once at the smallest shapes, so loading happens there; the first sentence
 after it can still be slower than later ones (2,045 ms against 603 ms to first audio on the iPhone 15). The export
 fixes the input shapes: a text longer than 257 tokens, more than 1,024 frames or a voice whose prompt length is not
-125 is refused with a `capability` error before Core AI runs, and a package with such a voice is unavailable. As with the ONNX runtime, write numbers as words.
+125 is refused with a `capability` error before Core AI runs, and a package with such a voice is unavailable. As with the ONNX runtime, German numbers, dates and abbreviations are
+written out first (ADR 023).
 
 The factory builds the runtime, so the provider owns it. Keep the provider and call `await provider.close()` once no
 engine routes to it any more: that releases the loaded models. `IndeRun.close()` does not close providers you

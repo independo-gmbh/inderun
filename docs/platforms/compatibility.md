@@ -36,7 +36,7 @@ Versions to install:
 
 Capacitor toolchain: Capacitor 8, Xcode 26, `compileSdk` 37, Android Gradle plugin 9.1+, Kotlin Gradle plugin 2.4.21, iOS deployment target 16.0. The exact settings and failure strings are in the [Capacitor quickstart](../getting-started/capacitor.md#install) and the plugin's [Host Project Requirements](https://github.com/independo-gmbh/capacitor-inderun/blob/v1.3.0/README.md#host-project-requirements).
 
-ONNX Runtime on Apple platforms ships in a separate, opt-in Swift package, [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) (product `IndeRunOnnxProviders`), so that the `IndeRun` package has no external dependencies. It is not released yet, because the upstream ONNX Runtime Swift package is currently unavailable. ONNX Runtime on Android and the Web is unchanged.
+From IndeRun 0.6.0, ONNX Runtime on Apple platforms ships in a separate, opt-in Swift package, [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) (product `IndeRunOnnxProviders`), so that the `IndeRun` package has no external dependencies; the 0.5.0 set above still includes it in the `IndeRun` package. The separate package is not released yet, because the upstream ONNX Runtime Swift package is currently unavailable. ONNX Runtime on Android and the Web is unchanged.
 
 Kotlin SDK host requirements (`compileSdk`, Android Gradle plugin, Gradle, Kotlin Gradle plugin, JDK), each with the build error it prevents and the releases it applies to: [Android host requirements](../../android/README.md#host-requirements).
 
