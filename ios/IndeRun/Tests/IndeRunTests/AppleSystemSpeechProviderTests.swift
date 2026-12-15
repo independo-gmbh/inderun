@@ -459,23 +459,34 @@ final class AppleSystemSpeechProviderTests: XCTestCase {
         }
         XCTAssertEqual(states.count, 5)
         XCTAssertNil(state(.playbackVolume, .artifact))
-        for (id, delivery) in [(SpeechControlId.speechSpeakingRate, ControlDelivery.playback), (.speechSpeakingRate, .artifact),
-                               (.speechPitch, .playback), (.speechPitch, .artifact)] {
+        // Rate starts at 0.6 on 27, where the default voices are no slower than 0.556 (`AppleSpeechRate`).
+        let rateMin = AppleSpeechRate.hasOS27Curves ? 0.6 : 0.5
+        let expected: [(SpeechControlId, ControlDelivery, Double)] = [
+            (.speechSpeakingRate, .playback, rateMin), (.speechSpeakingRate, .artifact, rateMin),
+            (.speechPitch, .playback, 0.5), (.speechPitch, .artifact, 0.5)
+        ]
+        for (id, delivery, min) in expected {
             let range = try XCTUnwrap(state(id, delivery)?.range)
             XCTAssertEqual(state(id, delivery)?.available, true)
-            XCTAssertEqual([range.min, range.max, range.speechControlRangeDefault, range.step], [0.5, 2, 1, 0.05])
+            XCTAssertEqual([range.min, range.max, range.speechControlRangeDefault, range.step], [min, 2, 1, 0.05])
         }
         let volume = try XCTUnwrap(state(.playbackVolume, .playback)?.range)
         XCTAssertEqual(state(.playbackVolume, .playback)?.available, true)
         XCTAssertEqual([volume.min, volume.max, volume.speechControlRangeDefault, volume.step], [0, 1, 1, 0.05])
     }
 
-    func testRateRangeStaysInsideThePlatformRateRangeWithoutClamping() {
-        let minimum = AVSpeechUtteranceMinimumSpeechRate
-        let maximum = AVSpeechUtteranceMaximumSpeechRate
-        for factor in [0.5, 2.0] {
-            let rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * factor)
-            XCTAssertTrue((minimum...maximum).contains(rate), "factor \(factor) -> \(rate)")
+    /// The declared ends lie within 1 % of the measured speeds on both OS curves: on 26 the standard
+    /// voices' slowest speed, 0.501 at the platform's minimum rate, stands for 0.5.
+    func testDeclaredRateRangeLiesWithinTheMeasuredSpeeds() {
+        for os27 in [false, true] {
+            let minimum = AppleSpeechRate.minimumRelativeSpeed(os27: os27)
+            for identifier in ["com.apple.voice.compact.de-DE.Anna", "com.apple.eloquence.de-DE.Reed"] {
+                let points = AppleSpeechRate.points(voiceIdentifier: identifier, os27: os27)
+                XCTAssertLessThanOrEqual(points.first!.speed, minimum * 1.01, "\(identifier) os27 \(os27)")
+                XCTAssertGreaterThan(points.last!.speed, 2)
+                let top = AppleSpeechRate.utteranceRate(relativeSpeed: 2, voiceIdentifier: identifier, os27: os27)
+                XCTAssertLessThan(top, AVSpeechUtteranceMaximumSpeechRate, "\(identifier) os27 \(os27)")
+            }
         }
     }
 

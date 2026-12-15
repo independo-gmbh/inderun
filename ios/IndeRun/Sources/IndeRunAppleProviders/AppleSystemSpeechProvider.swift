@@ -114,23 +114,28 @@ public final class AppleSystemSpeechProvider: StreamingProviderAdapter, Preparab
         )
     ]
 
-    /// Source: `AVSpeechUtterance.rate` (the requested value scales `AVSpeechUtteranceDefaultSpeechRate`;
-    /// 0.5 and 2 stay inside the minimum to maximum rate, a unit test checks it), `pitchMultiplier`
-    /// (documented 0.5 to 2) and `volume` (0 to 1). They hold for every installed voice, so they are
-    /// task-level states; device evidence is pending in `docs/verification/system-speech.md`.
+    /// Source: `AVSpeechUtterance.rate` through `AppleSpeechRate` (0.5 to 2 times the normal speed,
+    /// 0.6 to 2 on iOS and macOS 27, where the default voices are no slower than 0.556 at the minimum
+    /// rate), `pitchMultiplier` (documented 0.5 to 2) and `volume` (0 to 1). They hold for every
+    /// installed voice, so they are task-level states; device evidence is pending in
+    /// `docs/verification/system-speech.md`.
     private static let controlStates = [
         SpeechControlState(
             available: true,
             delivery: .playback,
             id: .speechSpeakingRate,
-            range: SpeechControlRange(speechControlRangeDefault: 1, max: 2, min: 0.5, step: 0.05),
+            range: SpeechControlRange(
+                speechControlRangeDefault: 1, max: 2, min: AppleSpeechRate.minimumRelativeSpeed(), step: 0.05
+            ),
             reason: nil
         ),
         SpeechControlState(
             available: true,
             delivery: .artifact,
             id: .speechSpeakingRate,
-            range: SpeechControlRange(speechControlRangeDefault: 1, max: 2, min: 0.5, step: 0.05),
+            range: SpeechControlRange(
+                speechControlRangeDefault: 1, max: 2, min: AppleSpeechRate.minimumRelativeSpeed(), step: 0.05
+            ),
             reason: nil
         ),
         SpeechControlState(
