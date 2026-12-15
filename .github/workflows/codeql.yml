@@ -140,18 +140,6 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
-      # Cache SwiftPM build artifacts (repo-root .build) keyed on the manifest.
-      # The core package has no external dependencies, so Package.swift is the
-      # only input that changes what is resolved.
-      - name: Cache SwiftPM dependencies
-        if: matrix.language == 'swift'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .build
-          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
-          restore-keys: |
-            swiftpm-${{ runner.os }}-
-
       # Fast manual Swift build of the SwiftPM library targets, replacing the
       # autobuilder (which picks the ios/SampleApps demo xcodeproj and fails).
       # The SwiftPM manifest lives at the repository root (sources under ios/IndeRun).
