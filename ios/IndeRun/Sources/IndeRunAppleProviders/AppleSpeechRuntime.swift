@@ -267,10 +267,10 @@ struct SystemAppleSpeechRuntime: AppleSpeechRuntime {
         }
     }
 
-    /// Values are assigned as the plan gave them, never clamped: the declared ranges keep them
-    /// inside what the platform accepts (`AVSpeechUtteranceMinimumSpeechRate...MaximumSpeechRate`
-    /// for the rate, 0.5 to 2 for the pitch multiplier, 0 to 1 for the volume). The volume is set
-    /// only on audible playback.
+    /// Pitch and volume are assigned as the plan gave them, never clamped: the declared ranges keep
+    /// them inside what the platform accepts (0.5 to 2 for the pitch multiplier, 0 to 1 for the
+    /// volume). The rate goes through `AppleSpeechRate`, which turns the relative speed into the
+    /// platform's nonlinear 0 to 1 scale for this voice. The volume is set only on audible playback.
     private func utterance(
         text: String,
         voice: AppleSpeechVoice,
@@ -284,7 +284,9 @@ struct SystemAppleSpeechRuntime: AppleSpeechRuntime {
             // the user's assistive-technology speech settings (VoiceOver rate and the like).
             utterance.prefersAssistiveTechnologySettings = false
         }
-        if let rate = controls.rate { utterance.rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * rate) }
+        if let rate = controls.rate {
+            utterance.rate = AppleSpeechRate.utteranceRate(relativeSpeed: rate, voiceIdentifier: voice.identifier)
+        }
         if let pitch = controls.pitch { utterance.pitchMultiplier = Float(pitch) }
         if playsAudio, let volume = controls.volume { utterance.volume = Float(volume) }
         return utterance
