@@ -45,7 +45,8 @@ Text-to-speech is implemented through `speak()` / `generateSpeech()` /
 `listVoices()` and the system speech providers on all three platforms (ADR 018). A neural speech provider family
 (`local.onnx.speech.*`, runtime seam, fixture runtime) exists on all three SDKs; its ONNX executor and the first model
 pipeline (Articulino) ship, the Apple Core AI runtime ships for iOS/macOS 27 (ADR 022, with its conversion record), and the German text frontend (numbers, dates, abbreviations before sentence splitting) ships (ADR 023; see also ADR 020, ADR 021). The three demos carry an opt-in Voices lab (#260 PR 6) that downloads
-neural models from a checksummed catalog.
+neural models from a checksummed catalog on the web and Android; the iOS demo links no neural runtime, so its lab lists
+every entry as unavailable and compares only the OS voice.
 On Apple, the ONNX Runtime provider and ONNX neural speech runtime live in the separate
 `independo-gmbh/inderun-onnx-swift` package (ADR 026); the root Swift package has no external dependencies.
 Mode 3 `openSession()` / realtime sessions remain unimplemented.
@@ -238,11 +239,13 @@ build script prints the install commands when a toolchain is missing.
   (default `dev`). `speechBenchmarkOut` is a directory name under the app's external files directory
   (`getExternalFilesDir(null)`, the only place the test app can write); it is created first and the log prints
   each report's absolute path, to fetch with `adb pull` before the test app is uninstalled. The Swift
-  counterpart runs with `INDERUN_SPEECH_BENCHMARK=1 swift test --filter SpeechBenchmarkTests`, with the matching
-  variables `INDERUN_SPEECH_BENCHMARK_MODEL_DIR`, `INDERUN_SPEECH_BENCHMARK_MODEL_ID`,
-  `INDERUN_SPEECH_BENCHMARK_OUT` and `INDERUN_SPEECH_BENCHMARK_SDK_VERSION`. The latency scenarios are
-  described in `docs/verification/system-speech.md`; the report format and how to reproduce the neural
-  runs are in `docs/verification/neural-speech.md`.
+  counterpart runs with `INDERUN_SPEECH_BENCHMARK=1 swift test --filter SpeechBenchmarkTests`, with the variables
+  `INDERUN_COREAI_MODEL_DIR` (a Core AI package; adds the Core AI target), `INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI`,
+  `INDERUN_SPEECH_BENCHMARK_OUT` and `INDERUN_SPEECH_BENCHMARK_SDK_VERSION`. The Swift neural ONNX target moved to
+  `OnnxSpeechBenchmarkTests` in the separate inderun-onnx-swift package (ADR 026), which takes
+  `INDERUN_SPEECH_BENCHMARK_MODEL_DIR` and `INDERUN_SPEECH_BENCHMARK_MODEL_ID`; setting either here fails the run.
+  The latency scenarios are described in `docs/verification/system-speech.md`; the report format and how to
+  reproduce the neural runs are in `docs/verification/neural-speech.md`.
 - `cd android && ./gradlew publishToMavenLocal` — build the library modules' Maven
   artifacts locally (no credentials needed); Maven Central publishing is automated in CI.
 
