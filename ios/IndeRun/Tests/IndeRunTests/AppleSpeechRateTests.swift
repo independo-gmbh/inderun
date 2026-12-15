@@ -9,75 +9,94 @@ final class AppleSpeechRateTests: XCTestCase {
     private let standard = "com.apple.voice.compact.de-DE.Anna"
     private let eloquence = "com.apple.eloquence.de-DE.Reed"
 
-    private func rate(_ speed: Double, _ voice: String) -> Float {
-        AppleSpeechRate.utteranceRate(relativeSpeed: speed, voiceIdentifier: voice)
+    private func rate(_ speed: Double, _ voice: String, os27: Bool) -> Float {
+        AppleSpeechRate.utteranceRate(relativeSpeed: speed, voiceIdentifier: voice, os27: os27)
     }
 
     func testNormalSpeedIsExactlyThePlatformDefault() {
-        for voice in [standard, eloquence, "com.apple.speech.synthesis.voice.Fred"] {
-            XCTAssertEqual(rate(1, voice), AVSpeechUtteranceDefaultSpeechRate, voice)
+        for os27 in [false, true] {
+            for voice in [standard, eloquence, "com.apple.speech.synthesis.voice.Fred"] {
+                XCTAssertEqual(rate(1, voice, os27: os27), AVSpeechUtteranceDefaultSpeechRate, "\(voice) os27 \(os27)")
+            }
         }
+        XCTAssertEqual(
+            AppleSpeechRate.utteranceRate(relativeSpeed: 1, voiceIdentifier: standard), AVSpeechUtteranceDefaultSpeechRate
+        )
     }
 
     func testPointsAreStrictlyIncreasingAndSpanThePlatformRange() {
-        for points in [AppleSpeechRate.standardPoints, AppleSpeechRate.eloquencePoints] {
-            for (low, high) in zip(points, points.dropFirst()) {
-                XCTAssertLessThan(low.speed, high.speed)
-                XCTAssertLessThan(low.rate, high.rate)
+        for os27 in [false, true] {
+            for voice in [standard, eloquence] {
+                let points = AppleSpeechRate.points(voiceIdentifier: voice, os27: os27)
+                for (low, high) in zip(points, points.dropFirst()) {
+                    XCTAssertLessThan(low.speed, high.speed, "\(voice) os27 \(os27)")
+                    XCTAssertLessThan(low.rate, high.rate, "\(voice) os27 \(os27)")
+                }
+                XCTAssertEqual(points.first?.rate, AVSpeechUtteranceMinimumSpeechRate)
+                XCTAssertEqual(points.last?.rate, AVSpeechUtteranceMaximumSpeechRate)
+                XCTAssertTrue(points.contains { $0.speed == 1 && $0.rate == AVSpeechUtteranceDefaultSpeechRate })
             }
-            XCTAssertEqual(points.first?.rate, AVSpeechUtteranceMinimumSpeechRate)
-            XCTAssertEqual(points.last?.rate, AVSpeechUtteranceMaximumSpeechRate)
-            XCTAssertTrue(points.contains { $0.speed == 1 && $0.rate == AVSpeechUtteranceDefaultSpeechRate })
         }
     }
 
     func testMappingIsMonotonic() {
-        for voice in [standard, eloquence] {
-            var previous = rate(0.3, voice)
-            for step in 31...500 {
-                let next = rate(Double(step) / 100, voice)
-                XCTAssertGreaterThanOrEqual(next, previous, "\(voice) at \(Double(step) / 100)")
-                previous = next
+        for os27 in [false, true] {
+            for voice in [standard, eloquence] {
+                var previous = rate(0.3, voice, os27: os27)
+                for step in 31...500 {
+                    let next = rate(Double(step) / 100, voice, os27: os27)
+                    XCTAssertGreaterThanOrEqual(next, previous, "\(voice) os27 \(os27) at \(Double(step) / 100)")
+                    previous = next
+                }
             }
         }
     }
 
     func testMeasuredPointsMapToTheirRates() {
-        XCTAssertEqual(rate(0.715, standard), 0.18, accuracy: 1e-6)
-        XCTAssertEqual(rate(1.505, standard), 0.59, accuracy: 1e-6)
-        XCTAssertEqual(rate(1.959, standard), 0.665, accuracy: 1e-6)
-        XCTAssertEqual(rate(0.618, eloquence), 0.24, accuracy: 1e-6)
-        XCTAssertEqual(rate(1.959, eloquence), 0.64, accuracy: 1e-6)
+        XCTAssertEqual(rate(0.715, standard, os27: true), 0.18, accuracy: 1e-6)
+        XCTAssertEqual(rate(0.715, standard, os27: false), 0.22, accuracy: 1e-6)
+        XCTAssertEqual(rate(1.505, standard, os27: true), 0.59, accuracy: 1e-6)
+        XCTAssertEqual(rate(1.505, standard, os27: false), 0.59, accuracy: 1e-6)
+        XCTAssertEqual(rate(1.959, standard, os27: true), 0.665, accuracy: 1e-6)
+        XCTAssertEqual(rate(0.618, eloquence, os27: true), 0.24, accuracy: 1e-6)
+        XCTAssertEqual(rate(0.617, eloquence, os27: false), 0.26, accuracy: 1e-6)
+        XCTAssertEqual(rate(1.959, eloquence, os27: false), 0.64, accuracy: 1e-6)
     }
 
     func testInterpolatesBetweenPoints() {
         // Halfway between (1.959, 0.665) and (2.109, 0.6875).
-        XCTAssertEqual(rate(2.034, standard), 0.67625, accuracy: 1e-5)
+        XCTAssertEqual(rate(2.034, standard, os27: true), 0.67625, accuracy: 1e-5)
         // The old linear mapping gave 1.0 (about 4 times the normal speed) for 2.
-        XCTAssertLessThan(rate(2, standard), 0.7)
-        XCTAssertGreaterThan(rate(0.6, standard), 0)
-        XCTAssertLessThan(rate(0.6, standard), 0.1)
+        XCTAssertLessThan(rate(2, standard, os27: true), 0.7)
+        XCTAssertGreaterThan(rate(0.6, standard, os27: true), 0)
+        XCTAssertLessThan(rate(0.6, standard, os27: true), 0.1)
+        // On 26 the standard voices reach 0.5 only at the platform minimum.
+        XCTAssertEqual(rate(0.5, standard, os27: false), AVSpeechUtteranceMinimumSpeechRate)
     }
 
     func testOnlyEloquenceVoicesUseTheEloquencePoints() {
-        XCTAssertEqual(rate(0.7, eloquence), rate(0.7, "com.apple.eloquence.en-US.Flo"))
-        XCTAssertNotEqual(rate(0.7, eloquence), rate(0.7, standard))
-        XCTAssertEqual(rate(0.7, "com.apple.voice.super-compact.en-US.Samantha"), rate(0.7, standard))
-        XCTAssertEqual(rate(0.7, "com.apple.voice.premium.de-DE.Anna"), rate(0.7, standard))
-    }
-
-    func testOutsideTheMeasuredSpeedsClampsToThePlatformRange() {
-        for voice in [standard, eloquence] {
-            XCTAssertEqual(rate(0.1, voice), AVSpeechUtteranceMinimumSpeechRate)
-            XCTAssertEqual(rate(0, voice), AVSpeechUtteranceMinimumSpeechRate)
-            XCTAssertEqual(rate(50, voice), AVSpeechUtteranceMaximumSpeechRate)
-            XCTAssertEqual(rate(.infinity, voice), AVSpeechUtteranceDefaultSpeechRate)
-            XCTAssertEqual(rate(.nan, voice), AVSpeechUtteranceDefaultSpeechRate)
+        for os27 in [false, true] {
+            XCTAssertEqual(rate(0.7, eloquence, os27: os27), rate(0.7, "com.apple.eloquence.en-US.Flo", os27: os27))
+            XCTAssertNotEqual(rate(0.7, eloquence, os27: os27), rate(0.7, standard, os27: os27))
+            XCTAssertEqual(rate(0.7, "com.apple.voice.super-compact.en-US.Samantha", os27: os27), rate(0.7, standard, os27: os27))
+            XCTAssertEqual(rate(0.7, "com.apple.voice.premium.de-DE.Anna", os27: os27), rate(0.7, standard, os27: os27))
         }
     }
 
-    /// Renders one text at the declared ends and in between through the shipping runtime and
-    /// checks that each runs at the requested multiple of the normal speed, within 12 % (the
+    func testOutsideTheMeasuredSpeedsClampsToThePlatformRange() {
+        for os27 in [false, true] {
+            for voice in [standard, eloquence] {
+                XCTAssertEqual(rate(0.1, voice, os27: os27), AVSpeechUtteranceMinimumSpeechRate)
+                XCTAssertEqual(rate(0, voice, os27: os27), AVSpeechUtteranceMinimumSpeechRate)
+                XCTAssertEqual(rate(50, voice, os27: os27), AVSpeechUtteranceMaximumSpeechRate)
+                XCTAssertEqual(rate(.infinity, voice, os27: os27), AVSpeechUtteranceDefaultSpeechRate)
+                XCTAssertEqual(rate(.nan, voice, os27: os27), AVSpeechUtteranceDefaultSpeechRate)
+            }
+        }
+    }
+
+    /// Renders one text at the declared minimum, in between and at 2 through the shipping runtime
+    /// and checks that each runs at the requested multiple of the normal speed, within 12 % (the
     /// standard voices move in steps of about 4 to 8 %, and the durations include the voice's
     /// leading and trailing silence). Skips when the host has no standard `en-US` voice or cannot
     /// synthesize.
@@ -104,7 +123,7 @@ final class AppleSpeechRateTests: XCTestCase {
         }
 
         let normal = try await duration(1)
-        for speed in [0.6, 0.75, 1.5, 2] {
+        for speed in [AppleSpeechRate.minimumRelativeSpeed(), 0.75, 1.5, 2] {
             let measured = normal / (try await duration(speed))
             XCTAssertEqual(measured / speed, 1, accuracy: 0.12, "requested \(speed), measured \(measured)")
         }

@@ -358,11 +358,12 @@ the corpus unchanged when comparing, so the numbers stay comparable.
 ## Speech controls
 
 Device checks for rate, pitch and volume ([ADR 025](../architecture/decisions/025-speech-controls.md)). The declared
-ranges (rate 0.5 to 2, on Apple 0.6 to 2; pitch 0.5 to 2; volume 0 to 1; Web states only on `localService: true`
-voices) are conservative choices made without device evidence. Apple's rate goes through a curve measured on macOS and
-the iOS simulator, not on a device (`AppleSpeechRate` in `IndeRunAppleProviders`). Every item below is **not yet run**; no result is recorded until someone runs it on the
-named platform, and an unrun item never counts as passed. Automated tests prove the values handed to the platform and
-the records reported, not what a person hears.
+ranges (rate 0.5 to 2, on Apple 0.6 to 2 from iOS and macOS 27; pitch 0.5 to 2; volume 0 to 1; Web states only on
+`localService: true` voices) are conservative choices made without device evidence. Apple's rate goes through curves
+measured on macOS 26 and 27 and the iOS 27 simulator, not on a device (`AppleSpeechRate` in `IndeRunAppleProviders`).
+Every item below is **not yet run**; no result is recorded until someone runs it on the named platform, and an unrun
+item never counts as passed. Automated tests prove the values handed to the platform and the records reported, not what
+a person hears.
 
 ### How to run
 
@@ -402,8 +403,8 @@ Android and Apple route speech `Local Only`; Web speaks through the browser's `s
    record that it fell back to `de-DE`). Tick only Rate, set about 0.75, Speak, then about 1.5, then 1.0. Listen: slow,
    fast, normal. Record the voice and the resolved locale.
 2. Pitch, `de-DE`. Same with only Pitch at about 0.8, 1.25 and 1.0. Listen for lower, higher, normal.
-3. `en-US`. Choose English, then set Rate 0.6 and Pitch and Volume 0.5 one at a time and all together. Each change
-   must be audible and the status line must list the control as applied.
+3. `en-US`. Choose English, then set Rate to its minimum (0.5; 0.6 on Apple 27) and Pitch and Volume to 0.5, one at a
+   time and all together. Each change must be audible and the status line must list the control as applied.
 4. Volume 0.5. Note the device media volume first, Speak at Volume 1.0 and at 0.5 (same text), listen for the quieter
    one, and confirm the device volume setting is unchanged afterwards. Volume applies to **Speak** only.
 5. Artifact (Android, Apple). Tick Rate, set about 0.75, press Synthesize, then about 1.5. The status line shows the
@@ -452,7 +453,7 @@ and the direct flag in check 13. Automated tests cover their logic; on a device,
 | --- | --- | --- | --- |
 | `de-AT` voice, or its `de-DE` fallback: rate 0.75 and 1.5 are audibly slower and faster than 1 | not yet run | not yet run | not yet run |
 | `de-DE` voice: pitch 0.8 and 1.25 are audibly lower and higher than 1 | not yet run | not yet run | not yet run |
-| English (`en-US`) voice: rate (0.6), pitch and volume (0.5) change as requested | not yet run | not yet run | not yet run |
+| English (`en-US`) voice: rate (minimum), pitch and volume (0.5) change as requested | not yet run | not yet run | not yet run |
 | Volume 0.5 attenuates the utterance and leaves the device volume unchanged | not yet run | not yet run | not yet run |
 | An artifact (`generateSpeech`) honours rate and pitch (it takes no volume; see How to run, check 5) | not yet run | not yet run | not applicable (no artifact) |
 | `listVoices({ includeControls: true })` ranges match what the platform accepts at both ends | not yet run | not yet run | not yet run |
