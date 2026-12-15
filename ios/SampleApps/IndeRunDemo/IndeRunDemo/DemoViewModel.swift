@@ -5,7 +5,6 @@ import SwiftUI
 import IndeRunAppleProviders
 import IndeRunContracts
 import IndeRunCore
-import IndeRunOnnxProviders
 import IndeRunOpenAIProviders
 import IndeRunSwift
 
@@ -105,23 +104,17 @@ final class DemoViewModel: ObservableObject {
     private enum DefaultsKey {
         static let endpointURL = "inderun.demo.cloudEndpointURL"
         static let model = "inderun.demo.cloudModel"
-        static let onnxModelSelection = "inderun.demo.onnxModelSelection"
         static let voicesLabEnabled = "inderun.demo.voicesLabEnabled"
     }
 
     private static let providerLabels: [String: String] = [
         "apple_foundation_models": "Apple On-Device",
-        "openai_compatible_cloud": "Cloud",
-        OnnxRuntimeAppleProvider.defaultId: "ONNX Local"
+        "openai_compatible_cloud": "Cloud"
     ]
 
     static let defaultCloudEndpointURL = "http://127.0.0.1:8787/api/inderun/openai-responses"
     static let defaultCloudModel = "gpt-5.2"
 
-    // A declarative sentence fragment, not an instruction: the default ONNX Local model
-    // (DistilGPT-2, a non-instruction-tuned base model with no chat template) continues plain
-    // text far more reliably than it follows a task instruction, which it often responds to by
-    // immediately predicting the end-of-text token -- i.e. empty output.
     @Published var prompt = "On-device AI is useful because"
     @Published var privacy: PrivacyPreference = .cloudAllowed
     @Published var cloudEndpointURL: String {
@@ -130,18 +123,11 @@ final class DemoViewModel: ObservableObject {
     @Published var cloudModel: String {
         didSet { persistCloudSettings() }
     }
-    @Published var onnxModelSelection: DemoOnnxModelSelection {
-        didSet {
-            userDefaults.set(onnxModelSelection.rawValue, forKey: DefaultsKey.onnxModelSelection)
-            Task { await ensureSelectedOnnxModelDownloaded() }
-        }
-    }
     /// The opt-in Voices lab (#260). Off by default: while off, the tab is hidden and nothing is
     /// read, registered or downloaded.
     @Published var voicesLabEnabled: Bool {
         didSet { userDefaults.set(voicesLabEnabled, forKey: DefaultsKey.voicesLabEnabled) }
     }
-    @Published private(set) var onnxDownloadState: DemoOnnxDownloadState = .idle
     @Published private(set) var capabilitiesState: CapabilitiesState = .loading
     @Published private(set) var result: ResultState?
     @Published private(set) var errorState: ErrorState?
@@ -196,66 +182,12 @@ final class DemoViewModel: ObservableObject {
         self.userDefaults = userDefaults
         self.cloudEndpointURL = userDefaults.string(forKey: DefaultsKey.endpointURL) ?? Self.defaultCloudEndpointURL
         self.cloudModel = userDefaults.string(forKey: DefaultsKey.model) ?? Self.defaultCloudModel
-        let persistedSelection = userDefaults.string(forKey: DefaultsKey.onnxModelSelection)
-            .flatMap(DemoOnnxModelSelection.init(rawValue:))
-        // Defaults to a real downloadable model (not the fixture) so the demo generates actual
-        // text on first launch with no manual setup, mirroring the web demo's default experience.
-        self.onnxModelSelection = persistedSelection ?? .distilgpt2Quantized
         self.voicesLabEnabled = userDefaults.bool(forKey: DefaultsKey.voicesLabEnabled)
         self.hostServices = DefaultHostServices.make()
     }
 
     var cloudSettingsHint: String {
         "The default endpoint targets the local demo proxy on port 8787. On a physical device, replace 127.0.0.1 with your machine's LAN IP or another reachable proxy or server URL."
-    }
-
-    var onnxSettingsHint: String {
-        switch onnxDownloadState {
-        case .idle:
-            return onnxModelSelection.modelOption == nil
-                ? "The fixture runtime echoes the prompt back instead of generating text."
-                : "Downloads automatically on first use and is cached afterward. Wi-Fi recommended."
-        case .downloading(let progress):
-            return "Downloading model... \(Int((progress * 100).rounded()))%. The fixture runtime is used until this completes."
-        case .ready:
-            return "Model downloaded and ready for on-device inference."
-        case .failed(let message):
-            return "Download failed: \(message). Falls back to the fixture runtime until this succeeds; pick the model again to retry."
-        }
-    }
-
-    /// Kicks off (or resumes) the download for the selected model, if any and not already
-    /// cached. Called on selection change and on app launch alongside `refreshAvailability()`.
-    func ensureSelectedOnnxModelDownloaded() async {
-        guard let model = onnxModelSelection.modelOption else {
-            onnxDownloadState = .idle
-            return
-        }
-
-        if DemoOnnxModelDownloader.shared.isDownloaded(model) {
-            onnxDownloadState = .ready
-            return
-        }
-
-        let progress = Progress(totalUnitCount: 1000)
-        onnxDownloadState = .downloading(progress: 0)
-
-        let pollTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                self?.onnxDownloadState = .downloading(progress: progress.fractionCompleted)
-                try? await Task.sleep(nanoseconds: 150_000_000)
-            }
-        }
-
-        do {
-            try await DemoOnnxModelDownloader.shared.download(model, into: progress)
-            pollTask.cancel()
-            onnxDownloadState = .ready
-            await refreshAvailability()
-        } catch {
-            pollTask.cancel()
-            onnxDownloadState = .failed(error.localizedDescription)
-        }
     }
 
     var canRun: Bool {
@@ -268,12 +200,8 @@ final class DemoViewModel: ObservableObject {
         do {
             let inderun = try makeIndeRun()
             let snapshots = await inderun.checkCapabilities()
-            let usingRealOnnxModel = onnxModelSelection.modelOption.map { DemoOnnxModelDownloader.shared.isDownloaded($0) } ?? false
             let badges = snapshots.map { snapshot -> ProviderBadge in
-                var label = Self.providerLabels[snapshot.providerId] ?? snapshot.descriptor.type.rawValue
-                if snapshot.providerId == OnnxRuntimeAppleProvider.defaultId && !usingRealOnnxModel {
-                    label += " (fixture)"
-                }
+                let label = Self.providerLabels[snapshot.providerId] ?? snapshot.descriptor.type.rawValue
                 return ProviderBadge(
                     id: snapshot.providerId,
                     label: label,
@@ -297,12 +225,6 @@ final class DemoViewModel: ObservableObject {
             let inderun = try makeIndeRun()
             let request = TaskRequest(
                 prompt: trimmedPrompt,
-                // SystemOnnxGenAiRuntime recomputes the full sequence on every decode step (no
-                // KV-cache reuse -- see docs/architecture/onnx-runtime-provider-family.md and
-                // https://github.com/independo-gmbh/inderun/issues/126), so the default 256-token
-                // budget is heavy enough to risk a memory-pressure kill on-device. Cap it low for
-                // this demo; real apps needing longer output should wait for #126 or supply a
-                // custom runtime.
                 generation: Generation(maxOutputTokens: 32, seed: nil, stop: nil, temperature: nil, topP: nil),
                 constraints: privacy.constraints
             )
@@ -347,8 +269,8 @@ final class DemoViewModel: ObservableObject {
             let inderun = try makeIndeRun()
             let request = TaskRequest(
                 prompt: trimmedPrompt,
-                // Same low output budget as `runPrompt`, for the same ONNX memory-pressure
-                // reason -- the request is provider-agnostic and may route anywhere.
+                // Same low output budget as `runPrompt` -- the request is provider-agnostic
+                // and may route anywhere.
                 generation: Generation(maxOutputTokens: 32, seed: nil, stop: nil, temperature: nil, topP: nil),
                 constraints: privacy.constraints
             )
@@ -575,7 +497,7 @@ final class DemoViewModel: ObservableObject {
         // `details.originalError` (when present) carries the underlying native error message
         // an adapter attached before normalizing to this generic `IndeRunException` -- surface
         // it here rather than silently dropping it, since it's often the only clue to what
-        // actually failed (e.g. the raw ONNX Runtime error text behind an "Internal" class).
+        // actually failed (e.g. the raw native error text behind an "Internal" class).
         let originalErrorSuffix = error.details?["originalError"]?.stringValue.map { "\n\nOriginal error:\n\($0)" } ?? ""
         errorState = ErrorState(
             title: "Normalized Error",
@@ -615,60 +537,8 @@ final class DemoViewModel: ObservableObject {
         let registry = ProviderRegistry()
         try registry.register(onDeviceProvider)
         try registry.register(speechProvider)
-        try registry.register(makeOnnxProvider())
         try registry.register(makeCloudProvider())
         return IndeRun(registry: registry, hostServices: hostServices, telemetryService: telemetryService)
-    }
-
-    private func makeOnnxProvider() -> OnnxRuntimeAppleProvider {
-        if let model = onnxModelSelection.modelOption, DemoOnnxModelDownloader.shared.isDownloaded(model) {
-            let directory = DemoOnnxModelDownloader.shared.localDirectory(for: model)
-            let modelPackage = ModelPackage(
-                files: Files(
-                    config: nil,
-                    external: nil,
-                    filesRequired: ["model.onnx"],
-                    tokenizer: "tokenizer.json"
-                ),
-                format: .onnx,
-                id: model.id,
-                integrity: nil,
-                license: nil,
-                limits: nil,
-                runtime: nil,
-                source: Source(ref: directory.path, sourceType: .filesystem),
-                speech: nil,
-                tasks: ["text_to_text"],
-                variant: nil,
-                version: nil
-            )
-            // No runtime override: defaults to SystemOnnxGenAiRuntime(), real ONNX Runtime inference.
-            return OnnxRuntimeAppleProvider(options: OnnxProviderOptions(modelPackage: modelPackage))
-        }
-
-        // Fixture (either selected explicitly, or the real model hasn't finished downloading
-        // yet) -- it echoes the prompt, it does not generate text -- so the demo still works
-        // out of the box while a real model downloads in the background.
-        let modelPackage = ModelPackage(
-            files: nil,
-            format: .onnx,
-            id: "demo-fixture-model",
-            integrity: nil,
-            license: nil,
-            limits: nil,
-            runtime: nil,
-            source: Source(ref: nil, sourceType: .programmatic),
-            speech: nil,
-            tasks: ["text_to_text"],
-            variant: nil,
-            version: nil
-        )
-        return OnnxRuntimeAppleProvider(
-            options: OnnxProviderOptions(
-                modelPackage: modelPackage,
-                runtime: createFixtureOnnxRuntime()
-            )
-        )
     }
 
     private func makeCloudProvider() -> OpenAIProvider {

@@ -2,13 +2,13 @@ import Foundation
 import XCTest
 import IndeRunContracts
 @testable import IndeRunCore
-@testable import IndeRunNeuralSpeech
-@testable import IndeRunOnnxProviders
+@_spi(IndeRunRuntimeSupport) @testable import IndeRunNeuralSpeech
 @testable import IndeRunCoreAIProviders
 
 /// `close()` of the composed neural speech runtimes. Mirrors `onnx neural speech runtime close` on
 /// Web (`onnx-runtime.test.ts`); the executor-boundary cases run through the shared
-/// `SpeechRuntimeLifecycle`, which both composed runtimes build their executors with.
+/// `SpeechRuntimeLifecycle`, which every composed runtime builds its executors with (Core AI here,
+/// ONNX in inderun-onnx-swift).
 final class NeuralSpeechRuntimeCloseTests: XCTestCase {
     private var directories: [URL] = []
 
@@ -74,62 +74,6 @@ final class NeuralSpeechRuntimeCloseTests: XCTestCase {
         let executor = lifecycle.guarded { built.set(); return RecordingExecutor() }
         XCTAssertNil(executor)
         XCTAssertFalse(built.value)
-    }
-
-    // MARK: - ONNX
-
-    func testOnnxCloseReleasesEveryCachedPipelineExecutorExactlyOnce() async throws {
-        let created = ExecutorLog()
-        let runtime = makeOnnxRuntime(created)
-        _ = await runtime.availability(try makePackage(version: "1"))
-        _ = await runtime.availability(try makePackage(version: "2"))
-        _ = await runtime.availability(try makePackage(version: "2"))
-        XCTAssertEqual(created.executors.count, 2)
-
-        async let first: Void = runtime.close()
-        async let second: Void = runtime.close()
-        _ = await (first, second)
-        await runtime.close()
-
-        XCTAssertEqual(created.executors.map(\.closeCount), [1, 1])
-    }
-
-    func testOnnxCloseDropsTheCachedPipelines() async throws {
-        let created = ExecutorLog()
-        let runtime = makeOnnxRuntime(created)
-        _ = await runtime.availability(try makePackage(version: "1"))
-        _ = await runtime.availability(try makePackage(version: "2"))
-        let cachedBefore = await runtime.cachedPipelineCount()
-        XCTAssertEqual(cachedBefore, 2)
-
-        await runtime.close()
-
-        let cachedAfter = await runtime.cachedPipelineCount()
-        XCTAssertEqual(cachedAfter, 0, "a closed runtime kept its pipelines alive")
-    }
-
-    func testOnnxAfterCloseEverythingReportsRuntimeClosedAndNothingIsCreated() async throws {
-        let created = ExecutorLog()
-        let runtime = makeOnnxRuntime(created)
-        await runtime.close()
-        let package = try makePackage(version: "1")
-        let closed = NeuralSpeechAvailability(available: false, reason: "runtime closed")
-
-        let availability = await runtime.availability(package)
-        let prepared = await runtime.prepare(package)
-        XCTAssertEqual(availability, closed)
-        XCTAssertEqual(prepared, closed)
-        XCTAssertEqual(runtime.normalizeText(package, text: "Es sind 3 Mai.", locale: "de-DE"), "Es sind 3 Mai.")
-        let input = NeuralSpeechSynthesisInput(modelPackage: package, text: "Hallo.", locale: "de-DE", voiceId: "v")
-        do {
-            for try await _ in runtime.synthesize(input) {}
-            XCTFail("expected runtime_closed")
-        } catch let error as NeuralSpeechRuntimeError {
-            XCTAssertEqual(error.kind, .unavailable)
-            XCTAssertEqual(error.message, "runtime closed")
-            XCTAssertEqual(error.code, "runtime_closed")
-        }
-        XCTAssertTrue(created.executors.isEmpty)
     }
 
     // MARK: - Core AI
@@ -235,12 +179,6 @@ final class NeuralSpeechRuntimeCloseTests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    private func makeOnnxRuntime(_ log: ExecutorLog) -> OnnxNeuralSpeechRuntime {
-        let runtime = OnnxNeuralSpeechRuntime()
-        runtime.makeExecutor = { _ in log.make() }
-        return runtime
-    }
 
     private func makePackage(version: String, format: String = "onnx", assets: Bool = false) throws -> ModelPackage {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

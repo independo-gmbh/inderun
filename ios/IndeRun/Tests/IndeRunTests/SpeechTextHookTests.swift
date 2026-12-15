@@ -3,7 +3,6 @@ import XCTest
 import IndeRunContracts
 @testable import IndeRunCore
 @testable import IndeRunNeuralSpeech
-@testable import IndeRunOnnxProviders
 @testable import IndeRunCoreAIProviders
 
 /// The shipped `normalizeText` hooks: only Articulino's grapheme frontend reaches the shared core,
@@ -32,12 +31,6 @@ final class SpeechTextHookTests: XCTestCase {
 
     func testArticulinoKeepsTheTextForAnyOtherFrontend() throws {
         XCTAssertEqual(ArticulinoRuntime.normalizeText(try makePackage(kind: "phoneme"), text: input, locale: "de-DE"), input)
-    }
-
-    func testTheOnnxRuntimeForwardsOnlyForArticulino() throws {
-        let runtime = OnnxNeuralSpeechRuntime()
-        XCTAssertEqual(runtime.normalizeText(try makePackage(), text: input, locale: "de-DE"), spoken)
-        XCTAssertEqual(runtime.normalizeText(try makePackage(pipeline: "other"), text: input, locale: "de-DE"), input)
     }
 
     func testTheCoreAIRuntimeForwardsOnlyForArticulino() throws {

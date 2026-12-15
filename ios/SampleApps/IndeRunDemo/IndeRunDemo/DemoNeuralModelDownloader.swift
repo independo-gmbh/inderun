@@ -108,7 +108,7 @@ final class DemoNeuralModelDownloader: NeuralModelInstalling, Sendable {
 
     /// Read-only: creates nothing. True when every file is present with its size and sha256.
     func isInstalled(_ entry: CatalogEntry) async -> Bool {
-        guard entry.isInstallable else { return false }
+        guard entry.hasDownloadableFiles else { return false }
         let directory = directory(for: entry)
         // A cancelled check (the lab was switched off) stops hashing and reports "not installed".
         return entry.allFiles.allSatisfy { !Task.isCancelled && isVerified(directory.appendingPathComponent($0.path), $0) }

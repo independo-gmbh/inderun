@@ -5,6 +5,7 @@ private let neuralId = "local.onnx.speech.apple:articulino-de-en-int8"
 
 @MainActor
 private final class FakeRuntime: VoicesLabRuntime {
+    let linkedRuntimeFormats: Set<String> = ["onnx"]
     var installed: [[String]] = []
     var requests: [LabSpeakRequest] = []
     var summaries: [SpokenSummary] = []

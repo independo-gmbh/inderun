@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Times the ONNX or Core AI Articulino runtime on a connected iPhone through the demo app, when a phone is at hand.
+# Times the Core AI Articulino runtime on a connected iPhone through the demo app, when a phone is at hand.
 #
 #   tools/neural-speech/ios_device_bench.sh --device <udid|name> --package <package-dir> [--rounds 3] [--model-id <id>] [--sdk-version <v>] [--out <file>]
 #
@@ -8,6 +8,7 @@
 # and render_speed scenarios through the public speech API and copies Documents/bench.json (the inderun-speech-benchmark/1 report) back to
 # --out, with the text log next to it as <out>.txt. The patch is reverted on exit; nothing of it is committed or stays in the build that
 # a later Xcode run installs. Swift package tests cannot run on a physical device, which is why the demo app is the host.
+# ONNX packages are not supported here: the ONNX runtime moved to the separate inderun-onnx-swift package, which the demo does not link.
 # Needs Xcode, a paired, unlocked phone with Developer Mode on, and a signing team for the demo project.
 set -euo pipefail
 
@@ -32,6 +33,19 @@ done
 [[ -n "$device" && -d "$package" ]] || { echo "usage: $0 --device <udid|name> --package <dir> [--rounds N] [--model-id <id>] [--sdk-version <v>] [--out <file>]" >&2; exit 2; }
 package="$(cd "$package" && pwd)"
 name="$(basename "$package")"
+
+package_format="$(python3 -I - "$package/model-package.json" <<'PY'
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("format", ""))
+except (OSError, ValueError):
+    print("")
+PY
+)"
+if [[ "$package_format" == "onnx" ]]; then
+  echo "$name is an ONNX package: the ONNX runtime moved to the separate inderun-onnx-swift package, so the ONNX device bench is unavailable here. Only Core AI (format: coreai) packages can be timed." >&2
+  exit 1
+fi
 
 cd "$root"
 git diff --quiet -- "$app_file" "$project_file" || { echo "$app_file or $project_file has local changes; commit or stash them first" >&2; exit 1; }

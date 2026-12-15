@@ -43,6 +43,8 @@ protocol LabPlayback: Sendable {
 /// (see `AppleVoicesLabRuntime`).
 @MainActor
 protocol VoicesLabRuntime: AnyObject {
+    /// The catalog runtime formats this runtime can run; entries in any other format show as unavailable.
+    var linkedRuntimeFormats: Set<String> { get }
     /// Rebuilds the engine for these installed entries and registers `voices-lab:<id>` per entry.
     func install(_ entries: [CatalogEntry]) throws
     func listVoices(locale: String?) async -> [LabVoice]
@@ -203,8 +205,9 @@ final class VoicesLabViewModel: ObservableObject {
             state.loadError = "could not read the model catalog: \(error.localizedDescription)"
             return
         }
-        let installable = entries.filter(\.isInstallable)
-        let unavailable = entries.filter { !$0.isInstallable }.map { ($0, $0.unavailableReason) }
+        let formats = runtime.linkedRuntimeFormats
+        let installable = entries.filter { $0.isInstallable(linking: formats) }
+        let unavailable = entries.filter { !$0.isInstallable(linking: formats) }.map { ($0, $0.unavailableReason(linking: formats)) }
         var installed: [CatalogEntry] = []
         for entry in installable {
             if Task.isCancelled { return }

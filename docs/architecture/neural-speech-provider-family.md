@@ -118,8 +118,13 @@ public API.
 | Platform | Composition                                                                                                                                                                             |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web      | `createOnnxNeuralSpeechRuntime()`. `onnxruntime-web` is an optional peer dependency, reached structurally; files come from `createUrlPackageFiles` or an injected `SpeechPackageFiles`. |
-| Apple    | `OnnxNeuralSpeechRuntime()` in `IndeRunOnnxProviders`, which re-exports `IndeRunNeuralSpeech`.                                                                                          |
+| Apple    | `OnnxNeuralSpeechRuntime()` in `IndeRunOnnxProviders`, a product of the separate `inderun-onnx-swift` package (ADR 026), which re-exports `IndeRunNeuralSpeech`.                  |
 | Android  | `OnnxNeuralSpeechRuntime(context)` in `inderun-onnx-providers`, which depends on `inderun-neural-speech` with `api`.                                                                    |
+
+A runtime shipped outside the package, such as the Swift ONNX runtime, builds on the `@_spi(IndeRunRuntimeSupport)`
+symbols of `IndeRunNeuralSpeech` (lifecycle helper, composed stream, memory refusal, `runtimeClosed` error, package
+file-name check). They are not application API, and changing them is breaking for those packages
+([ADR 026](decisions/026-swift-onnx-package-isolation.md)).
 
 The executor runs CPU only, with one session per graph; Swift and Kotlin create and run the sessions on the existing ORT
 execution queue or dispatcher, the Web on onnxruntime-web's wasm backend. One pipeline runtime and its sessions are
@@ -384,15 +389,19 @@ rows say a phone is fast enough.
 - Device runs are opt-in and not part of CI: with a phone at hand,
   [`ios_device_bench.sh`](../../tools/neural-speech/README.md#time-a-package-on-an-iphone) builds the demo app with a
   temporary benchmark hook, runs it on the phone and reverts the hook. Run it when a model, a runtime or the pipeline
-  changes in a way that could move these numbers.
+  changes in a way that could move these numbers. It times Core AI packages only: the iOS demo no longer links the ONNX
+  runtime, which moved to the separate inderun-onnx-swift package (ADR 026), so the iPhone ONNX numbers above predate the move
+  and an ONNX rerun on a phone needs an app that links that package.
 - The real-phone rows are what gate the demo's default model.
 
 ## Demo: Voices lab
 
 The web, Android and iOS demos carry an opt-in Voices lab (off by default: `VITE_INDERUN_VOICES_LAB=1` on the web, a
-settings toggle on Android, a toggle on the iOS Speech tab). It lets a developer download a neural model and its voices
-on a device and speak through this family, with the package the app builds from the catalog rather than a hand-prepared
-directory. The lab is a demo, not SDK surface: nothing in the SDKs changes for it.
+settings toggle on Android, a toggle on the iOS Speech tab). On the web and Android it lets a developer download a
+neural model and its voices on a device and speak through this family, with the package the app builds from the catalog
+rather than a hand-prepared directory. The iOS demo links no neural runtime (the ONNX runtime lives in inderun-onnx-swift,
+and the demo does not link Core AI), so its lab lists every catalog entry as unavailable, with the reason, and compares
+only the OS voice. The lab is a demo, not SDK surface: nothing in the SDKs changes for it.
 
 - **Catalog.** [`neural-model-catalog.json`](../../contracts/fixtures/speech/neural-model-catalog.json) lists the
   entries, their files and voices, checksums and review status. Every download asks for consent and is verified against
@@ -436,7 +445,7 @@ existing ONNX modules.
   `articulino/` for the pipeline. The ORT executor and composed runtime are in the same directory and reach
   `onnxruntime-web`, an optional peer dependency, structurally.
 - **Apple.** The `IndeRunNeuralSpeech` target and product (with `Articulino/`). `SpeechWAV` is public in `IndeRunCore`.
-  The ORT executor and composed runtime are in `IndeRunOnnxProviders`; the Core AI executor and composed runtime are
+  The ORT executor and composed runtime are in `IndeRunOnnxProviders`, which ships in the separate [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift) package ([ADR 026](decisions/026-swift-onnx-package-isolation.md)); the Core AI executor and composed runtime are
   in `IndeRunCoreAIProviders`.
 - **Android.** The `inderun-neural-speech` Gradle module (with `articulino/`). `SpeechWavEncoder` lives in it. The ORT
   executor and composed runtime are in `inderun-onnx-providers`.
@@ -452,6 +461,6 @@ Algorithms, gate ordering, buffering and threading are in code comments next to 
 - Apple: [`IndeRunNeuralSpeech`](../../ios/IndeRun/Sources/IndeRunNeuralSpeech)
 - Android: [`inderun-neural-speech`](../../android/inderun-neural-speech/src/main/kotlin/app/independo/inderun/providers/neuralspeech)
 - Core AI executor and composed runtime: [`IndeRunCoreAIProviders`](../../ios/IndeRun/Sources/IndeRunCoreAIProviders)
-- ORT executor and composed runtime: the same Web directory, [`IndeRunOnnxProviders`](../../ios/IndeRun/Sources/IndeRunOnnxProviders)
+- ORT executor and composed runtime: the same Web directory, `IndeRunOnnxProviders` in [`inderun-onnx-swift`](https://github.com/independo-gmbh/inderun-onnx-swift)
   and [`inderun-onnx-providers`](../../android/inderun-onnx-providers/src/main/kotlin/app/independo/inderun/providers/onnx)
 - Package and voice preparation: [`tools/neural-speech`](../../tools/neural-speech/README.md)

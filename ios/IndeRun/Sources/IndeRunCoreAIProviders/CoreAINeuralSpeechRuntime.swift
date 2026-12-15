@@ -1,7 +1,7 @@
 import Foundation
 import IndeRunContracts
 import IndeRunCore
-import IndeRunNeuralSpeech
+@_spi(IndeRunRuntimeSupport) import IndeRunNeuralSpeech
 #if canImport(CoreAI)
 import CoreAI
 #endif

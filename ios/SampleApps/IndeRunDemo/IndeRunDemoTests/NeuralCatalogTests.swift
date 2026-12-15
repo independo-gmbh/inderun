@@ -54,15 +54,20 @@ final class NeuralCatalogTests: XCTestCase {
     func testTheBundledCatalogParsesAndLeavesTheCoreAIEntryUnavailable() throws {
         let entries = try NeuralCatalogParser.parse(resource("neural-model-catalog", in: Bundle(for: DemoViewModel.self)))
         let onnx = try XCTUnwrap(entries.first { $0.id == "articulino-de-en-int8" })
-        XCTAssertTrue(onnx.isInstallable)
+        XCTAssertTrue(onnx.isInstallable(linking: ["onnx"]))
+        XCTAssertFalse(onnx.isInstallable(linking: []))
+        XCTAssertEqual(
+            onnx.unavailableReason(linking: []),
+            "ONNX voices need the separate inderun-onnx-swift package (not linked in this demo)"
+        )
         XCTAssertEqual(onnx.voices.count, 7)
         XCTAssertEqual(onnx.ref, "voices-lab/articulino-de-en-int8/1")
         XCTAssertEqual(onnx.totalBytes, onnx.allFiles.map(\.bytes).reduce(0, +))
 
         let coreAI = try XCTUnwrap(entries.first { $0.id == "articulino-de-en-coreai" })
         XCTAssertFalse(coreAI.files.isEmpty)
-        XCTAssertFalse(coreAI.isInstallable)
-        XCTAssertEqual(coreAI.unavailableReason, "the coreai runtime is not linked by this demo")
+        XCTAssertFalse(coreAI.isInstallable(linking: ["onnx"]))
+        XCTAssertEqual(coreAI.unavailableReason(linking: ["onnx"]), "the coreai runtime is not linked by this demo")
     }
 
     func testTheLabProfilesPairEachNeuralProviderWithTheOSVoice() {

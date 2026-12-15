@@ -150,10 +150,12 @@ ms `phys_footprint` sampler); the log lines add the thermal state. Reinstall the
 the phone, and delete the app or its Documents to free the package's space. If the demo's `IndeRunDemoApp.swift`
 changes, refresh the patch. Both files must be clean before the script starts, and both are reverted on exit.
 
-The package may be an ONNX one or a Core AI one (`format: "coreai"` in `model-package.json`, for example the output of
-`prepare_coreai_package.py`): the hook builds the Core AI provider for the latter, so the same command compares the two on the
-same phone (target `articulino_coreai` against `articulino_onnx-<variant>`). A Core AI package needs iOS 27 on the phone; its
-first run specializes the asset, which takes a few seconds and shows up in the cold `prepareMs`.
+The package must be a Core AI one (`format: "coreai"` in `model-package.json`, for example the output of
+`prepare_coreai_package.py`): the hook builds the Core AI provider for it (target `articulino_coreai`). A Core AI package
+needs iOS 27 on the phone; its first run specializes the asset, which takes a few seconds and shows up in the cold
+`prepareMs`. An ONNX package (`format: "onnx"`) makes the script exit with an error before it touches anything: the ONNX
+runtime on Apple moved to the separate `inderun-onnx-swift` package, which the demo does not link, so the ONNX device
+bench is unavailable here.
 
 ## Voice bundle format
 

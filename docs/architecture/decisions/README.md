@@ -9,7 +9,7 @@ the Capacitor bridge as a thin facade, JSON Schema as the canonical format, the 
 capability model, cancellation semantics, strategic scope, the provider admission rule, outbound compatibility
 surfaces, the capability-oriented canonical contract, and execution provenance. Their outcomes are already reflected
 in [architecture.md](../architecture.md), [providers.md](../providers.md) and [api-layering.md](../api-layering.md).
-New ADRs continue the numbering here.
+New ADRs continue the numbering here (025 is reserved by an open pull request).
 
 | ADR                                                | Title                                  | Status   |
 | -------------------------------------------------- | -------------------------------------- | -------- |
@@ -22,6 +22,7 @@ New ADRs continue the numbering here.
 | [022](./022-core-ai-runtime.md)                    | Apple Core AI speech runtime           | Accepted |
 | [023](./023-german-text-frontend.md)               | German text frontend                   | Accepted |
 | [024](./024-documentation-architecture.md)         | Documentation architecture             | Accepted |
+| [026](./026-swift-onnx-package-isolation.md)       | Swift ONNX package isolation           | Accepted |
 
 ## Template
 

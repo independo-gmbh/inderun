@@ -529,15 +529,16 @@ The warm-up in `prepare` runs each function once at the smallest shapes (N = L =
 Each harness writes the `inderun-speech-benchmark/1` report (`contracts/fixtures/speech/speech-benchmark-report.schema.json`)
 and names it `<harness>-<target>-<device>-<date>.json`, with the device name reduced to `[A-Za-z0-9._-]`.
 
-- **Mac and Swift SDK tests.** `INDERUN_SPEECH_BENCHMARK=1 INDERUN_SPEECH_BENCHMARK_MODEL_DIR=<package dir>
-INDERUN_SPEECH_BENCHMARK_MODEL_ID=articulino-de-en-int8 INDERUN_SPEECH_BENCHMARK_OUT=<dir> swift test --filter
-SpeechBenchmarkTests`. Without `MODEL_DIR` only the OS voice runs. `INDERUN_SPEECH_BENCHMARK_SDK_VERSION` sets
-  `sdkVersion` (default `dev`).
-- **Core AI on the Mac.** As the Mac run above with `INDERUN_COREAI_MODEL_DIR=<Core AI package dir>`, which adds the
-  `articulino_coreai` target (macOS 27); `INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI` sets its model id. The package comes
-  from `prepare_coreai_package.py` around the `neural-speech-assets-2` files.
-- **Core AI on the iPhone.** The same `ios_device_bench.sh` command with a Core AI package; the hook builds the Core AI
-  provider for a `format: "coreai"` package (see `tools/neural-speech/README.md`).
+- **ONNX on the Mac.** The Swift ONNX runtime lives in the separate
+  [inderun-onnx-swift](https://github.com/independo-gmbh/inderun-onnx-swift) package (ADR 026); its
+  `OnnxSpeechBenchmarkTests` takes `INDERUN_SPEECH_BENCHMARK_MODEL_DIR=<package dir>` and
+  `INDERUN_SPEECH_BENCHMARK_MODEL_ID=articulino-de-en-int8` and is run as that package's README describes. The root
+  package's `SpeechBenchmarkTests` fails when either variable is set.
+- **OS voice and Core AI on the Mac.** `INDERUN_SPEECH_BENCHMARK=1 INDERUN_COREAI_MODEL_DIR=<Core AI package dir>
+INDERUN_SPEECH_BENCHMARK_OUT=<dir> swift test --filter SpeechBenchmarkTests`. `INDERUN_COREAI_MODEL_DIR` adds the
+  `articulino_coreai` target (macOS 27); without it only the OS voice runs. `INDERUN_SPEECH_BENCHMARK_MODEL_ID_COREAI`
+  sets the Core AI target's model id and `INDERUN_SPEECH_BENCHMARK_SDK_VERSION` sets `sdkVersion` (default `dev`). The
+  package comes from `prepare_coreai_package.py` around the `neural-speech-assets-2` files.
 - **Android.**
 
   ```bash
@@ -556,8 +557,10 @@ SpeechBenchmarkTests`. Without `MODEL_DIR` only the OS voice runs. `INDERUN_SPEE
   `leaveApksInstalledAfterRun=true` and fetch them afterwards with
   `adb pull /storage/emulated/0/Android/data/app.independo.inderun.sdk.test/files/<name> <local dir>`.
 
-- **iPhone.** `tools/neural-speech/ios_device_bench.sh --device <udid|name> --package <package dir> --model-id
-articulino-de-en-int8` (see `tools/neural-speech/README.md`). It runs two of the seven scenarios.
+- **iPhone.** `tools/neural-speech/ios_device_bench.sh --device <udid|name> --package <Core AI package dir>` (see
+  `tools/neural-speech/README.md`). It runs two of the seven scenarios; the hook builds the Core AI provider for the
+  `format: "coreai"` package. The script refuses an ONNX package: the iOS demo no longer links the ONNX runtime, which
+  moved to inderun-onnx-swift (ADR 026). The iPhone 15 ONNX rows above were measured before that move.
 - **Browser.** In the Voices lab (`VITE_INDERUN_VOICES_LAB=1`), download the model, choose the voice ("Automatic"
   leaves `voiceId` out of the report) and press "Run corpus"; the report downloads when the run ends. "Export report"
   downloads the last run again, with the rendered audio attached when asked. A dev-server build records
@@ -568,7 +571,9 @@ articulino-de-en-int8` (see `tools/neural-speech/README.md`). It runs two of the
 - **iPhone 15 (iPhone15,4):** the other five scenarios (`first_call_cold`, `repeat_same_voice`, `switch_language`, `speak_after_stop`, `text_length`), the OS voice and `en-US` are not run by the device harness.
 - **Android (Pixel 9 Pro):** cancelling a download and rotating during a download not checked (owner, 2026-11-10). The English utterances were timed before English normalization, so `en-US` is not a spoken-numerals measurement.
 - **OS voice in the browser:** not run.
-- **Core AI:** cold specialization time on the Mac (its cache was warm). No demo links a Core AI runtime path, so the Voices lab shows the catalog entry as unavailable in all three demos.
+- **Core AI:** cold specialization time on the Mac (its cache was warm). No demo links a Core AI runtime path, so the Voices lab shows the catalog entry as unavailable in all three demos. The
+  iOS demo links no ONNX runtime either (it moved to inderun-onnx-swift, ADR 026), so on iOS every entry is unavailable
+  and the lab compares only the OS voice.
 - **Kokoro, Piper, Pocket TTS:** deferred (#289).
 - **Supertonic 3:** not integrated. Its upstream repositories are archived and unmaintained since September 2026 (owner decision, 2026-11-09, #277).
 - **Listening scores:** none yet (PR 12).

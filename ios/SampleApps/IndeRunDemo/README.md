@@ -1,22 +1,17 @@
 # IndeRun Demo
 
 This sample app is a broader iOS SwiftUI demo for the full IndeRun iOS SDK. It runs the same
-text-to-text request through IndeRun's capability-based provider routing across three
+text-to-text request through IndeRun's capability-based provider routing across two
 registered providers:
 
 - Apple Foundation Models on-device
-- an ONNX Runtime local provider (`IndeRunOnnxProviders`). By default it auto-downloads a small
-  real model (DistilGPT-2, quantized, ~84 MB) from Hugging Face on first launch and runs actual
-  on-device generation — the same "just try it out" experience as the web demo's automatic
-  model download, no manual setup required. A second, more capable instruction-tuned model
-  (LaMini-GPT-124M, quantized, ~130 MB) is available from the same picker and exercises the
-  SDK's KV-cache decode path (see [#126](https://github.com/independo-gmbh/inderun/issues/126)).
-  A no-download fixture runtime (echoes the prompt instead of generating text) is available as
-  an alternate selection.
 - an OpenAI-compatible cloud endpoint configured in the app, typically via `@independo/inderun-demo-proxy`
 
+ONNX Runtime on Apple lives in the separate `inderun-onnx-swift` package
+(<https://github.com/independo-gmbh/inderun-onnx-swift>) and is not part of this demo.
+
 The app has two tabs, and an optional third. **Text** holds everything above: the privacy preference, the prompt, run,
-stream and cancel, the result and routing panels, provider availability, and the cloud and ONNX
+stream and cancel, the result and routing panels, provider availability, and the cloud
 settings. **Speech** speaks text through the device's system voices. **Voices lab** is opt-in (below).
 
 ## Voices lab (opt-in)
@@ -24,23 +19,19 @@ settings. **Speech** speaks text through the device's system voices. **Voices la
 Switch on **Voices lab** at the bottom of the Speech tab (persisted in `UserDefaults`, off by default) and a third tab
 appears. While the switch is off the tab is hidden and nothing is read, registered, downloaded or created on disk.
 
-- It downloads the Articulino neural speech model and seven demo voices (about 113 MB) only after a consent sheet that
-  shows the real total size, the model licence and attribution, and each distinct voice licence. Declining makes no
-  request. Files stream to `<name>.part` with an incremental SHA-256 and a byte check (a slow disk suspends the request
-  once a few MB wait unwritten, so a file is never held in memory whole), then move into
-  `Application Support/voices-lab/<entry id>/<version>/`, which is where the SDK resolves the `app_managed` package
-  `ref`. A mismatch deletes the file (`checksum mismatch: <path>`); a retry resumes by skipping verified files.
-  **Cancel** stops a download; verified files are kept.
-- The tab speaks the same text through the neural voice and the OS voice (**Speak**, **Repeat**, **A/B** = neural then
-  OS control). The status card names the provider that actually spoke; a neural request answered by the OS voice reads
+- The demo links no neural speech runtime, so every catalog entry is listed as unavailable with a reason: the ONNX
+  entry points to the separate `inderun-onnx-swift` package, and the Core AI entry says this app does not link
+  `IndeRunCoreAIProviders`. Nothing is downloaded, and the lab speaks through the OS voice only. (The consent
+  downloader and the catalog code stay in the app, ready for a runtime that is linked.)
+- With a neural runtime linked, the tab speaks the same text through the neural voice and the OS voice (**Speak**,
+  **Repeat**, **A/B** = neural then OS control). The status card names the provider that actually spoke; a neural request answered by the OS voice reads
   "fell back to OS voice", and an A/B run whose neural leg fell back stops there with "comparison invalid: neural fell
-  back to <provider>" instead of playing the OS voice twice. The Core AI entry is listed as unavailable with the catalog's reason (this app does not link
-  `IndeRunCoreAIProviders`).
+  back to <provider>" instead of playing the OS voice twice.
 - The catalog (`contracts/fixtures/speech/neural-model-catalog.json`) and the utterance corpus used for presets are
   referenced from the repository by relative path and bundled as resources, so there is one copy.
-- The model files come from Hugging Face; the voices and the rewritten `text.onnx` come from the GitHub release
-  `neural-speech-assets-1`. **Until that release is published those downloads fail with "asset not published yet
-  (HTTP 404)".** The voices are demo assets (`review.status: benchmark_only`, legal sign-off pending, #260).
+- The catalog's model files come from Hugging Face; the voices and the rewritten `text.onnx` come from the GitHub
+  release `neural-speech-assets-1`. The voices are demo assets (`review.status: benchmark_only`, legal sign-off
+  pending, #260).
 - Switching the lab off (not leaving the tab) stops a running download or playback.
 
 ## Tests
@@ -60,17 +51,6 @@ xcodebuild test -project ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj -schem
   - a physical iPhone or iPad that supports Apple Intelligence and Apple Foundation Models
   - Apple Intelligence enabled on the device
   - an OS/device/locale state where the system model is eligible and ready
-- For the ONNX local provider:
-  - no setup needed — DistilGPT-2 (quantized, ~84 MB) downloads automatically from Hugging
-    Face on first launch (Wi-Fi recommended) into the app's Application Support directory,
-    and is cached there afterward. Progress shows under **ONNX Local Settings**.
-  - the catalog (`DemoOnnxModelOption.catalog` in `DemoOnnxModel.swift`) is limited to exports
-    `SystemOnnxGenAiRuntime` auto-detects: plain decoder-only graphs
-    (`input_ids`/`attention_mask` in, `logits` out, no `past_key_values`) or Hugging Face
-    Optimum's non-merged `decoder_with_past_model` KV-cache export — not the `_merged` variant,
-    which needs a `use_cache_branch` boolean input this runtime's ORT bindings can't feed
-  - select **Fixture (no download)** from the ONNX Model picker to fall back to a
-    deterministic runtime that echoes the prompt instead of generating text
 - For cloud mode:
   - the iOS Simulator or a physical device
   - a reachable OpenAI-compatible endpoint
@@ -81,13 +61,13 @@ xcodebuild test -project ios/SampleApps/IndeRunDemo/IndeRunDemo.xcodeproj -schem
 - `IndeRunDemo.xcodeproj`: iOS app project
 - `IndeRunDemo/`: SwiftUI app sources
 
-The app depends on the local Swift package at `ios/IndeRun` and imports:
+The app depends on the local Swift package at the repository root (`Package.swift`) and imports:
 
 - `IndeRunSwift`
 - `IndeRunCore`
 - `IndeRunContracts`
 - `IndeRunAppleProviders`
-- `IndeRunOnnxProviders`
+- `IndeRunNeuralSpeech`
 - `IndeRunOpenAIProviders`
 
 ## Manual Demo Test
@@ -116,12 +96,9 @@ Tapping **Stream** instead of **Run** sends the same request through `IndeRun.st
 and renders content events in the **Streaming (Mode 2)** panel as they arrive. **Cancel**
 replaces the button while a stream is in flight.
 
-Only two of the three registered providers stream: Apple Foundation Models (on-device) and the
-OpenAI-compatible cloud provider. The ONNX Local provider does not, so it is rejected at routing
-time for every stream request. When routing still finds a streaming provider, ONNX shows up under
-**Rejected** in the **Routing Decision** panel (which lists provider ids, not reason codes; the
-underlying code here is `streaming_not_supported`). When routing finds none, it refuses the call
-outright — the panel is not updated at all, because no route was decided.
+Both registered providers stream: Apple Foundation Models (on-device) and the OpenAI-compatible
+cloud provider. When routing finds no streaming provider, it refuses the call outright and the
+**Routing Decision** panel is not updated, because no route was decided.
 
 - **On-device streaming** requires a real Apple-Intelligence-capable device on iOS 26.0+ with the
   system model ready. Choose `Local Only` and tap **Stream**: text arrives in cumulative
@@ -189,11 +166,10 @@ pnpm --filter @independo/inderun-demo-proxy dev
 ## Expected Failure Modes
 
 - `CapabilityMismatch`: no registered provider satisfies the current privacy preference and
-  system state (e.g. `Local Only` selected but Apple Foundation Models are unavailable and the
-  ONNX model hasn't finished downloading)
+  system state (e.g. `Local Only` selected but Apple Foundation Models are unavailable)
 - `CapabilityMismatch` on **Stream** specifically: no registered provider can stream under the
   current preference. `Local Only` on the Simulator or on a device without Apple Intelligence
-  always lands here, because the ONNX Local provider does not implement Mode 2. This is a
+  always lands here, because no local provider is available to stream. This is a
   routing refusal, so it rejects the `stream()` call itself — no run handle and no events.
 - `cancelled` terminal outcome: not an error. It is the normal result of tapping **Cancel**, and
   carries the partial text delivered before the cancel landed.
@@ -204,33 +180,12 @@ pnpm --filter @independo/inderun-demo-proxy dev
 
 ## Notes
 
-- Routing is automatic and capability-based: IndeRun picks among the three registered
+- Routing is automatic and capability-based: IndeRun picks among the two registered
   providers per the selected Privacy Preference, not a manual on-device/cloud toggle.
 - The default cloud endpoint only works from the simulator against a proxy running on the same machine.
 - Apple availability depends on device class, OS version, locale, Apple Intelligence state, and model readiness.
 - Apple's stream reports neither a finish reason nor token usage, so a completed on-device
   stream always shows `stop` with no usage figures — that is the runtime's limit, not a gap in
   the demo.
-- The ONNX Local provider downloads and caches a small real model automatically; until that
-  download finishes (or if you explicitly pick the fixture option), it runs against a
-  deterministic fixture runtime instead, so the demo still works offline.
-- DistilGPT-2 is a small base language model, not instruction-tuned, so expect rambly
-  continuations rather than direct answers — it's there to prove real on-device ONNX inference
-  end-to-end, not to demonstrate output quality. It also has no chat template, so the SDK
-  formats the prompt as a plain `"user: <prompt>"` line rather than a real chat turn; an
-  instruction phrased as a task (e.g. "Summarize X") often makes it immediately predict the
-  end-of-text token, producing empty output. The default prompt is a declarative sentence
-  fragment for the model to continue, which it follows far more reliably — edit-in the same
-  style if you change it.
-- LaMini-GPT-124M is a GPT-2-architecture model fine-tuned on the LaMini-instruction dataset, so
-  it follows plain instructions ("Summarize X", "List three Y") noticeably better than base
-  DistilGPT-2 despite a similar parameter count — it's the model to pick for output quality, not
-  just plumbing. It has no chat template either (same plain `"role: content"` prompt join), but
-  unlike DistilGPT-2 its instruction fine-tuning makes it far less prone to immediately emitting
-  end-of-text on task-shaped prompts. Most other small instruction-tuned models checked
-  (Qwen2.5-0.5B-Instruct, Qwen1.5-0.5B-Chat, TinyLlama-1.1B-Chat) only ship a *merged*
-  `use_cache_branch`-gated KV-cache export, which the SDK's default runtime deliberately doesn't
-  support (see #126's doc comment); LaMini-GPT-124M's non-merged `decoder_with_past_model`
-  export is the one that fits.
 - Cloud settings are persisted locally with `UserDefaults` so repeated manual testing is faster.
-- The UI calls IndeRun's public Swift APIs only. It does not talk directly to Apple Foundation Models, ONNX Runtime, or a cloud API.
+- The UI calls IndeRun's public Swift APIs only. It does not talk directly to Apple Foundation Models or a cloud API.

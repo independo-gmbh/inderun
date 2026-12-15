@@ -12,13 +12,12 @@
 		A1000000000000000000000B /* TextScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* TextScreen.swift */; };
 		A1000000000000000000000C /* SpeechScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* SpeechScreen.swift */; };
 		A10000000000000000000003 /* DemoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* DemoViewModel.swift */; };
-		A1000000000000000000000A /* DemoOnnxModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* DemoOnnxModel.swift */; };
 		A10000000000000000000004 /* IndeRun in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000031 /* IndeRun */; };
 		A10000000000000000000005 /* IndeRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000032 /* IndeRunCore */; };
 		A10000000000000000000006 /* IndeRunContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000033 /* IndeRunContracts */; };
 		A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000034 /* IndeRunAppleProviders */; };
 		A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* IndeRunOpenAIProviders */; };
-		A10000000000000000000009 /* IndeRunOnnxProviders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000036 /* IndeRunOnnxProviders */; };
+		A1000000000000000000000E /* IndeRunNeuralSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000038 /* IndeRunNeuralSpeech */; };
 		A20000000000000000000012 /* NeuralCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* NeuralCatalog.swift */; };
 		A20000000000000000000022 /* DemoNeuralModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* DemoNeuralModelDownloader.swift */; };
 		A20000000000000000000032 /* VoicesLabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000031 /* VoicesLabViewModel.swift */; };
@@ -52,7 +51,6 @@
 		A10000000000000000000017 /* SpeechScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechScreen.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* DemoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoViewModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000014 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		A10000000000000000000015 /* DemoOnnxModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoOnnxModel.swift; sourceTree = "<group>"; };
 		A20000000000000000000011 /* NeuralCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeuralCatalog.swift; sourceTree = "<group>"; };
 		A20000000000000000000021 /* DemoNeuralModelDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoNeuralModelDownloader.swift; sourceTree = "<group>"; };
 		A20000000000000000000031 /* VoicesLabViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicesLabViewModel.swift; sourceTree = "<group>"; };
@@ -78,7 +76,7 @@
 				A10000000000000000000006 /* IndeRunContracts in Frameworks */,
 				A10000000000000000000007 /* IndeRunAppleProviders in Frameworks */,
 				A10000000000000000000008 /* IndeRunOpenAIProviders in Frameworks */,
-				A10000000000000000000009 /* IndeRunOnnxProviders in Frameworks */,
+				A1000000000000000000000E /* IndeRunNeuralSpeech in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,7 +117,6 @@
 				A10000000000000000000016 /* TextScreen.swift */,
 				A10000000000000000000017 /* SpeechScreen.swift */,
 				A10000000000000000000013 /* DemoViewModel.swift */,
-				A10000000000000000000015 /* DemoOnnxModel.swift */,
 				A20000000000000000000011 /* NeuralCatalog.swift */,
 				A20000000000000000000021 /* DemoNeuralModelDownloader.swift */,
 				A20000000000000000000031 /* VoicesLabViewModel.swift */,
@@ -181,7 +178,7 @@
 				A10000000000000000000033 /* IndeRunContracts */,
 				A10000000000000000000034 /* IndeRunAppleProviders */,
 				A10000000000000000000035 /* IndeRunOpenAIProviders */,
-				A10000000000000000000036 /* IndeRunOnnxProviders */,
+				A10000000000000000000038 /* IndeRunNeuralSpeech */,
 			);
 			productName = IndeRunDemo;
 			productReference = A10000000000000000000010 /* IndeRunDemo.app */;
@@ -279,7 +276,6 @@
 				A1000000000000000000000B /* TextScreen.swift in Sources */,
 				A1000000000000000000000C /* SpeechScreen.swift in Sources */,
 				A10000000000000000000003 /* DemoViewModel.swift in Sources */,
-				A1000000000000000000000A /* DemoOnnxModel.swift in Sources */,
 				A20000000000000000000012 /* NeuralCatalog.swift in Sources */,
 				A20000000000000000000022 /* DemoNeuralModelDownloader.swift in Sources */,
 				A20000000000000000000032 /* VoicesLabViewModel.swift in Sources */,
@@ -511,10 +507,10 @@
 			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
 			productName = IndeRunOpenAIProviders;
 		};
-		A10000000000000000000036 /* IndeRunOnnxProviders */ = {
+		A10000000000000000000038 /* IndeRunNeuralSpeech */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000030 /* XCLocalSwiftPackageReference "../../.." */;
-			productName = IndeRunOnnxProviders;
+			productName = IndeRunNeuralSpeech;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
