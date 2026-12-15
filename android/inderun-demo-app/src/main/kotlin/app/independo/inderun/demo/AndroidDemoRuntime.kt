@@ -87,7 +87,7 @@ internal class AndroidDemoRuntime(
         val first = inderun.readArtifact(ArtifactReadRequest(artifactId = speech.artifact.id))
         val header = first.bytes.copyOf(4).decodeToString()
         inderun.disposeArtifact(speech.artifact)
-        return "${speech.artifact.mediaType} · $header · ${first.totalBytes} bytes · ${speech.artifact.durationMs} ms · " +
+        return "${speech.artifact.mediaType} · $header · ${first.totalBytes} bytes · ${describeAudioDuration(speech.artifact.durationMs)} · " +
             "rendered in $renderedMs ms · ${speech.provenance?.locality?.rawValue}" +
             (speech.speech?.controls.describeControls()?.let { " · $it" } ?: "")
     }
@@ -326,3 +326,9 @@ internal class AndroidVoicesLabRuntime(
         return if (result.cancelled) failed + "cancelled" else failed
     }
 }
+
+/**
+ * The artifact's length as the status line shows it, `N ms audio` in whole milliseconds, the same
+ * wording as the Apple demo and docs/verification/system-speech.md (check 5).
+ */
+internal fun describeAudioDuration(durationMs: Double?): String = durationMs?.let { "${it.toLong()} ms audio" } ?: "unknown duration"
