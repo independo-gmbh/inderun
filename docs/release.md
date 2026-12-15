@@ -149,7 +149,8 @@ pins one core version on all three of its platforms. Versions as published on np
 
 | Core (npm, SwiftPM tag, Maven) | `@independo/capacitor-inderun` | Speech through the bridge |
 | --- | --- | --- |
-| 0.5.x (0.5.0 is stable) | 1.3.x | Yes: `speak()`, `generateSpeech()` and `listVoices()` |
+| 0.6.x (0.6.0 is stable) | 1.4.x | Yes. iOS ONNX (text and neural voices) is opt-in through `IndeRunCapacitorOnnx` |
+| 0.5.x | 1.3.x | Yes: `speak()`, `generateSpeech()` and `listVoices()` |
 | 0.4.0 | 1.2.x | No: 0.4 has no speech API |
 | 0.3.3 | 1.1.x | No |
 | 0.2.x | 1.0.x | No |
