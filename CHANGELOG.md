@@ -1,3 +1,44 @@
+## [0.7.0](https://github.com/independo-gmbh/inderun/compare/v0.6.0...v0.7.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* **contracts:** every request, result, stream and error document carries
+schemaVersion "1.1"; payloads with "1.0" are rejected. Swift's TaskRequest,
+TaskResult and IndeRunError convenience initializers take a SchemaVersion
+instead of a String. Swift and Kotlin speech options are split into
+SpeechOptions, SpeakOptions and GenerateSpeechOptions.
+
+### Features 🚀
+
+* **contracts:** speech controls and schema version 1.1 (ADR 025) ([4029ed0](https://github.com/independo-gmbh/inderun/commit/4029ed081d5ac4cbc65c20ca3dd43b31ef6cc0fd)), closes [#311](https://github.com/independo-gmbh/inderun/issues/311) [#311](https://github.com/independo-gmbh/inderun/issues/311) [#250](https://github.com/independo-gmbh/inderun/issues/250)
+* **demo:** speech control settings in the three demos ([30f077d](https://github.com/independo-gmbh/inderun/commit/30f077dca4a0870f273ab2190f0c6cfa7be33027)), closes [#311](https://github.com/independo-gmbh/inderun/issues/311)
+* negotiate and apply speech controls across the route core, SDKs and system speech ([e9406d5](https://github.com/independo-gmbh/inderun/commit/e9406d5a5b011df5c7f1b00599bfacdd1d27aef7)), closes [#311](https://github.com/independo-gmbh/inderun/issues/311) [#311](https://github.com/independo-gmbh/inderun/issues/311) [#250](https://github.com/independo-gmbh/inderun/issues/250)
+
+### Bug Fixes 🛠️
+
+* **demo:** show the Android artifact length as "N ms audio" ([77d5afa](https://github.com/independo-gmbh/inderun/commit/77d5afa26bbf5178ebb3819b9362c02f87954048))
+* keep following the user's Android speech rate and pitch after a control ([6f9087d](https://github.com/independo-gmbh/inderun/commit/6f9087d6763203dcb8f441af80114daae11f72c7))
+* **swift:** make the Apple speaking rate relative to normal speed ([#329](https://github.com/independo-gmbh/inderun/issues/329)) ([65df5c8](https://github.com/independo-gmbh/inderun/commit/65df5c81dffc04070e7e505d3cd1210d1c30a314))
+
+### Documentation 📚
+
+* migration notes for speech controls (0.7.0) ([00dc258](https://github.com/independo-gmbh/inderun/commit/00dc25831e0bfe5dbba5f3505018a76669185e40)), closes [#311](https://github.com/independo-gmbh/inderun/issues/311) [#250](https://github.com/independo-gmbh/inderun/issues/250) [#311](https://github.com/independo-gmbh/inderun/issues/311)
+* **plans:** speech controls stage 2 and review-fix plans ([505c0ee](https://github.com/independo-gmbh/inderun/commit/505c0ee58fc08cecfdbf9971b3f559725f9e1767))
+* **release:** add core 0.6 and bridge 1.4 to the compatibility matrix ([#327](https://github.com/independo-gmbh/inderun/issues/327)) ([f24d9ea](https://github.com/independo-gmbh/inderun/commit/f24d9ea51fea06084c32d3ed043e76677edbf2af))
+
+### Miscellaneous Chores 🛠️
+
+* **deps:** batch the open Dependabot updates ([#328](https://github.com/independo-gmbh/inderun/issues/328)) ([5a34d9a](https://github.com/independo-gmbh/inderun/commit/5a34d9aacd5e00766e3e418462632990b188f125)), closes [#318](https://github.com/independo-gmbh/inderun/issues/318) [#319](https://github.com/independo-gmbh/inderun/issues/319) [#320](https://github.com/independo-gmbh/inderun/issues/320) [#322](https://github.com/independo-gmbh/inderun/issues/322) [#323](https://github.com/independo-gmbh/inderun/issues/323)
+* **deps:** bump fancy-regex from 0.20.0 to 0.21.0 ([ec7ad90](https://github.com/independo-gmbh/inderun/commit/ec7ad90ea1753cb5ca4c229cafb5936651c70a40))
+* **deps:** bump serde_json ([32502d4](https://github.com/independo-gmbh/inderun/commit/32502d41581a811aff94cff68224dbc523376ff5))
+* **deps:** bump the github-actions-routine group across 1 directory with 6 updates ([0c7f3b5](https://github.com/independo-gmbh/inderun/commit/0c7f3b5dfc77ef143b80f6e70381baadab7df95a))
+* **deps:** bump the gradle-routine group across 1 directory with 8 updates ([df04a6e](https://github.com/independo-gmbh/inderun/commit/df04a6e33c622aa81685c524554579f29f17e1f5))
+* **deps:** bump the npm-routine group across 1 directory with 17 updates ([1d8b908](https://github.com/independo-gmbh/inderun/commit/1d8b9081ec66939170467b45787913e4844da74d))
+* **deps:** hold Kotlin at 2.4.21 until CodeQL supports 2.5 ([#331](https://github.com/independo-gmbh/inderun/issues/331)) ([f9c1ee9](https://github.com/independo-gmbh/inderun/commit/f9c1ee9939593528fa28ae404f4c509dd0994260))
+* **deps:** patch cross-spawn, css-what, glob, minimatch and ws advisories ([84b9eea](https://github.com/independo-gmbh/inderun/commit/84b9eeaafe571d9959a3a45b33e1c9dacfb3e988)), closes [Minimatch#matchOne](https://github.com/independo-gmbh/Minimatch/issues/matchOne)
+* **deps:** rebuild the Apple route core for the dependency bumps ([e7844a2](https://github.com/independo-gmbh/inderun/commit/e7844a298c0358b3665324379db561ceca3d7083))
+* **website:** pin the tested set to IndeRun 0.6.0 and the Capacitor plugin 1.4.0 ([00d0aed](https://github.com/independo-gmbh/inderun/commit/00d0aede13caf3b4f1e70eaefc48098a1134cf06)), closes [#321](https://github.com/independo-gmbh/inderun/issues/321) [#324](https://github.com/independo-gmbh/inderun/issues/324) [#313](https://github.com/independo-gmbh/inderun/issues/313)
+
 ## [0.6.0](https://github.com/independo-gmbh/inderun/compare/v0.5.0...v0.6.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
