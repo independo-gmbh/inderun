@@ -67,9 +67,12 @@ private class FakeSpeechEngine(
     /** Every `setSpeechRate` / `setPitch` / reset call in order, with the value it set. */
     val setterCalls = mutableListOf<Pair<String, Double>>()
 
-    /** The user's own system defaults, which a fresh engine speaks with. Not 1.0, so a reset is visible. */
-    val userRate = 1.25
-    val userPitch = 0.95
+    /**
+     * The user's own system defaults, which a fresh engine speaks with. Not 1.0, so a reset is visible.
+     * Writable, because the user can change them in the system settings while the app runs.
+     */
+    var userRate = 1.25
+    var userPitch = 0.95
     var rate = userRate
     var pitch = userPitch
     var rateFails = false
@@ -647,9 +650,32 @@ class AndroidSystemSpeechProviderTest {
 
         assertEquals(0.8, engine.seenAtSpeak["eins"]!!.first, 0.0)
         assertEquals(engine.userRate, engine.seenAtSpeak["zwei"]!!.first, 0.0)
-        // Restored once; the pitch was never touched.
-        assertEquals(listOf("rate" to 0.8, "resetRate" to engine.userRate), engine.setterCalls)
+        // Put back before each later utterance without a rate; the pitch was never touched.
+        assertEquals(listOf("rate" to 0.8, "resetRate" to engine.userRate, "resetRate" to engine.userRate), engine.setterCalls)
         assertEquals(engine.userPitch, engine.seenAtSpeak["drei"]!!.second, 0.0)
+    }
+
+    @Test
+    fun aDefaultTheUserChangesAfterARestoreIsFollowedByTheNextUtteranceWithoutControls() = runTest {
+        val engine = FakeSpeechEngine()
+        val speech = provider(engine)
+
+        speech.run(
+            request(text = "eins"),
+            runContext(
+                FakeSpeechEngine.LOCAL_LISTED,
+                controls = listOf(apply(SpeechControlId.SpeechSpeakingRate, 0.8), apply(SpeechControlId.SpeechPitch, 1.4)),
+            ),
+        )
+        speech.run(request(text = "zwei"), runContext(FakeSpeechEngine.LOCAL_LISTED))
+        // The user changes the system text-to-speech settings while the app keeps running. The
+        // engine still holds the value the restore before "zwei" pinned, and has no call to unset it.
+        engine.userRate = 2.0
+        engine.userPitch = 0.6
+        speech.run(request(text = "drei"), runContext(FakeSpeechEngine.LOCAL_LISTED))
+
+        assertEquals(Triple(1.25, 0.95, null), engine.seenAtSpeak["zwei"])
+        assertEquals(Triple(2.0, 0.6, null), engine.seenAtSpeak["drei"])
     }
 
     @Test
@@ -869,9 +895,9 @@ class AndroidSystemSpeechProviderTest {
 
         assertEquals(listOf("eins", "zwei", "drei"), engine.spoken)
         assertEquals(engine.userRate, engine.seenAtSpeak["zwei"]!!.first, 0.0)
-        // Two reset calls, then nothing: the retry restored it, so "drei" has nothing to restore.
+        // Two reset calls for "zwei" (the retry restored it), then one for "drei".
         assertEquals(
-            listOf("rate" to 0.8, "resetRate" to engine.userRate, "resetRate" to engine.userRate),
+            listOf("rate" to 0.8, "resetRate" to engine.userRate, "resetRate" to engine.userRate, "resetRate" to engine.userRate),
             engine.setterCalls,
         )
     }

@@ -107,10 +107,12 @@ class AndroidSystemSpeechProvider(
     private val downloading = ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * The engine settings an earlier utterance changed and nothing has restored yet. Read and
-     * written only inside [turn]. A setter that was called counts as a change even when it failed
-     * or the run ended before speaking, so the next utterance that does not set it restores the
-     * user's default.
+     * The engine settings an earlier utterance set. Read and written only inside [turn]. A setter
+     * that was called counts even when it failed or the run ended before speaking. `TextToSpeech`
+     * has no call to unset a value, so once set, a setting stays pinned to whatever was last put
+     * there: every later utterance that does not set it puts the user's current default back,
+     * read afresh each time, so a change the user makes in the system settings meanwhile is
+     * followed, as it is on a provider that never set anything.
      */
     private val changedSettings = mutableSetOf<SpeechControlId>()
 
@@ -333,8 +335,9 @@ class AndroidSystemSpeechProvider(
      * Sets rate and pitch on the engine and builds one record per plan entry, in plan order.
      * The engine's rate and pitch are shared and outlive the utterance, and they start at the
      * user's own system defaults: an utterance that does not apply one leaves it alone, unless an
-     * earlier utterance changed it, which is then restored to the user's default first so it never
-     * carries over. A request without controls on a fresh provider calls no setter at all.
+     * earlier utterance set it, in which case it is put back to the user's current default first,
+     * on every such utterance, so it never carries over and a later change of the system setting
+     * is followed. A request without controls on a fresh provider calls no setter at all.
      * A setter the platform refuses fails a `required` control before commit and records a
      * `preferred` one as `provider_rejected` with that setting restored. A restore the platform
      * refuses twice fails the attempt before commit with `speech_settings_not_restored`, because
@@ -419,17 +422,15 @@ class AndroidSystemSpeechProvider(
     }
 
     /**
-     * Puts the user's default back, retrying once. A restore refused twice fails the attempt before
-     * commit and stays marked, so the next utterance tries again. The provider never substitutes a
-     * value of its own for the user's default.
+     * Puts the user's current default back, retrying once. The setting stays marked either way
+     * (see [changedSettings]); a restore refused twice fails the attempt before commit, and the next
+     * utterance tries again. The provider never substitutes a value of its own for the user's
+     * default.
      */
     private suspend fun restore(control: SpeechControlId, runId: String) {
         repeat(RESTORE_ATTEMPTS) {
             val restored = if (control == SpeechControlId.SpeechSpeakingRate) engine.resetSpeechRate() else engine.resetPitch()
-            if (restored) {
-                changedSettings -= control
-                return
-            }
+            if (restored) return
         }
         throw createCapabilityMismatch(
             "The TTS engine refused to restore the user's default for '${control.rawValue}'.",
