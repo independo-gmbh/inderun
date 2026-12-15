@@ -33,7 +33,7 @@
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.4.14",
     "hast-util-from-html": "2.1.0",
-    "hast-util-select": "6.0.4",
+    "hast-util-select": "7.0.0",
     "hast-util-to-string": "3.0.1",
     "simple-icons": "16.40.0",
     "starlight-links-validator": "0.27.1",
