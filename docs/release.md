@@ -153,7 +153,8 @@ pins one core version on all three of its platforms. Versions as published on np
 
 | Core (npm, SwiftPM tag, Maven) | `@independo/capacitor-inderun` | Speech through the bridge |
 | --- | --- | --- |
-| 0.6.x (0.6.0 is stable) | 1.4.x | Yes. iOS ONNX (text and neural voices) is opt-in through `IndeRunCapacitorOnnx` |
+| 0.7.x (0.7.0 is stable) | 1.5.x | Yes, with speech controls (rate, pitch, playback volume; ADR 025). Contract 1.1 only |
+| 0.6.x | 1.4.x | Yes. iOS ONNX (text and neural voices) is opt-in through `IndeRunCapacitorOnnx` |
 | 0.5.x | 1.3.x | Yes: `speak()`, `generateSpeech()` and `listVoices()` |
 | 0.4.0 | 1.2.x | No: 0.4 has no speech API |
 | 0.3.3 | 1.1.x | No |
@@ -202,7 +203,7 @@ the speech quick start from the [README](../README.md#speaking-text) on each pla
    `inderun-system-speech-providers:<version>`, register `AndroidSystemSpeechProvider(context)`, and run the same two
    calls on an emulator.
 4. **Capacitor:** install the published bridge into the plugin's example app, or the
-   [local-first starter](https://github.com/independo-gmbh/capacitor-inderun/tree/v1.4.0/examples/local-first-starter),
+   [local-first starter](https://github.com/independo-gmbh/capacitor-inderun/tree/v1.5.0/examples/local-first-starter),
    and run `speak()` with `cancel()` and `generateSpeech()` on an iOS simulator, an Android emulator and a browser.
 
 Record each result, with the version, in [verification/system-speech.md](./verification/system-speech.md).

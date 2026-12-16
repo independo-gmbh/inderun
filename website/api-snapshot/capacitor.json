@@ -1,6 +1,6 @@
 {
   "package": "@independo/capacitor-inderun",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "exports": [
     "function createIndeRunCapacitor",
     "function getArtifactReadRequestValidationIssues",
@@ -70,6 +70,7 @@
     "interface OnnxProviderBootstrapOptions",
     "interface OpenAIProviderBootstrapOptions",
     "interface SecureStorageService",
+    "interface SpeakOptions",
     "interface SpeechPlayback",
     "interface SpeechVoiceInfo",
     "interface SpokenSpeech",
@@ -114,7 +115,6 @@
     "type SchemaVersion",
     "type SharedRoutePlan",
     "type SharedRoutePlannerInput",
-    "type SpeakOptions",
     "type SpeechExecutionOptions",
     "type SpeechTaskRequest",
     "type StreamEvent",

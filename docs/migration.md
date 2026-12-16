@@ -150,9 +150,10 @@ delivery inputs, the route candidates, the schema version). It needs a matching 
 ### Capacitor
 
 The Capacitor bridge pins one core version, and a bridge built for 0.6 (capacitor-inderun 1.4.x) cannot resolve 0.7.
-It adopts schema 1.1 and the speech controls in its next minor release (#250), which moves its npm, SwiftPM and Maven
-dependencies to 0.7 together; see the [compatibility matrix](release.md#compatibility-matrix). Until then, Capacitor
-apps keep sending `schemaVersion: "1.0"` to the 1.4.x bridge.
+capacitor-inderun **1.5.0** moves its npm, SwiftPM and Maven dependencies to 0.7 together, adopts schema 1.1 and
+carries the speech controls; see the [compatibility matrix](release.md#compatibility-matrix). Upgrade to 1.5.x and change
+`schemaVersion: "1.0"` to `"1.1"` in every request: 1.5 refuses 1.0 requests, and on iOS and Android it refuses a field
+outside the 1.1 schema before native code runs. The bridge README's "Migrating from 1.4 to 1.5" section has the details.
 
 ## 0.5 → 0.6
 

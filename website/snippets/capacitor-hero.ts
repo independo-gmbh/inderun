@@ -4,7 +4,7 @@ const ai = createIndeRunCapacitor(); // native iOS / Android
 const capabilities = await ai.checkCapabilities();
 
 const result = await ai.run({
-  schemaVersion: "1.0",
+  schemaVersion: "1.1",
   task: { kind: "text_to_text" },
   prompt: "Explain this in plain language.",
   constraints: {
