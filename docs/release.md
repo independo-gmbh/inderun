@@ -30,7 +30,7 @@ upstream ONNX Runtime SwiftPM package resolves again and its tests pass.
 ## Branch strategy
 
 - `main` — stable releases (`X.Y.Z`).
-- `dev` — prereleases (`X.Y.Z-rc.N`, npm dist-tag `dev`). Use `dev` to smoke-test the pipeline
+- `dev` — prereleases (`X.Y.Z-rc.N`, npm dist-tag `dev`; not published to Maven Central). Use `dev` to smoke-test the pipeline
   before a stable cut. Releases up to `v0.3.2-dev.1` used a `-dev.N` suffix instead.
 - After a stable release, `main` is automatically back-merged into `dev`.
 
@@ -60,10 +60,13 @@ Maven, Gradle, Dependabot, npm, and SwiftPM alike.
      Publishing — no `NPM_TOKEN`);
    - commits the version/changelog files, tags `vX.Y.Z`, and creates the GitHub release.
 4. The published GitHub release triggers `.github/workflows/maven-publish.yml`, which runs
-   `./gradlew publishToMavenCentral` for the library modules — **prereleases included**, so the
-   separately released Capacitor bridge has an `-rc.N` line to build against on Android the way
-   it already does on npm and SwiftPM. The version it publishes comes from the tag, passed as
-   `-PinderunVersion`: on a prerelease semantic-release does not commit the version bump (step 3
+   `./gradlew publishToMavenCentral` for the library modules — **stable releases only**. Maven
+   Central limits each organization's monthly file and release count, and publishing every
+   `-rc.N` used up that allowance and blocked a stable release (#338). Prereleases therefore
+   exist on npm and SwiftPM but not on Maven Central; the Capacitor bridge builds an Android
+   release candidate against `./gradlew publishToMavenLocal` with `-PinderunLocal`. A manual
+   `workflow_dispatch` still publishes any ref it is given. The version it publishes comes from
+   the tag, passed as `-PinderunVersion`: on a prerelease semantic-release does not commit the version bump (step 3
    writes it to the working tree only), so `android/gradle.properties` at an `-rc.N` tag still
    holds the previous stable version and must not be trusted as the publish version.
 5. Swift consumers use the new git tag directly — no separate publish step. Because the tag is
@@ -139,7 +142,8 @@ implementation("app.independo.inderun:inderun-kotlin:latest.release")
 ```
 
 Gradle assigns every non-SNAPSHOT Maven version the `release` status, so `latest.release` can
-also resolve to an `-rc.N` prerelease when one is newer than the latest stable release.
+also resolve to an `-rc.N` prerelease when one is newer than the latest stable release on Maven
+Central. Prereleases up to `0.7.0-rc.2` were published there; later ones are not.
 
 ## Compatibility matrix
 
