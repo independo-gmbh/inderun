@@ -1,10 +1,13 @@
 name: Maven Publish
 
-# Publishes the Android library modules to Maven Central when a GitHub release is
-# created (by the Release workflow / semantic-release), prereleases included: the
-# Capacitor bridge lives in its own repository and consumes these artifacts from
-# Maven Central, so it cannot develop against an `-rc.N` line that npm and SwiftPM
-# have but Maven does not.
+# Publishes the Android library modules to Maven Central when a stable GitHub release
+# is created (by the Release workflow / semantic-release). Prereleases (`-rc.N`) are
+# skipped: Maven Central limits how many files and releases an organization may
+# publish per month, and with eight modules every release candidate used up that
+# allowance (December 2026: seven releases, six of them release candidates, blocked
+# the stable 0.7.0; see #338). The Capacitor bridge builds against an unreleased core
+# with `./gradlew publishToMavenLocal` here and `-PinderunLocal` there; see its
+# CONTRIBUTING.md.
 #
 # The published version comes from the tag, NOT from android/gradle.properties.
 # semantic-release only commits the version bump on stable releases (see
@@ -35,6 +38,9 @@ permissions:
 jobs:
   maven-publish:
     name: Publish to Maven Central
+    # Stable releases only; see the header comment. A manual dispatch publishes
+    # whatever ref it is given, prerelease or not.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
