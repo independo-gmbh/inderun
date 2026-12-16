@@ -1,6 +1,6 @@
 {
   "package": "@independo/inderun-web",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "exports": [
     "class IndeRun",
     "class IndeRunException",
@@ -28,6 +28,8 @@
     "interface Preparation",
     "interface PreparationResult",
     "interface PrepareOptions",
+    "interface SpeakOptions",
+    "interface SpeechOptions",
     "interface SpeechPlayback",
     "interface SpeechVoiceInfo",
     "interface SpokenSpeech",
@@ -50,8 +52,9 @@
     "type PrepareRequest",
     "type ProviderCapabilitySnapshot",
     "type ProviderReadiness",
-    "type SpeakOptions",
+    "type SpeechControls",
     "type SpeechExecutionOptions",
+    "type SpeechPlaybackControls",
     "type SpeechTaskRequest",
     "type StreamEvent",
     "type StreamHandleResult",

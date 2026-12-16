@@ -219,14 +219,14 @@ importers:
         specifier: 9.1.1
         version: 9.1.1
       '@independo/capacitor-inderun':
-        specifier: 1.4.0
-        version: 1.4.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
+        specifier: 1.5.0
+        version: 1.5.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
       '@independo/inderun-contracts':
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.7.0
+        version: 0.7.0
       '@independo/inderun-web':
-        specifier: 0.6.0
-        version: 0.6.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
+        specifier: 0.7.0
+        version: 0.7.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
       playwright:
         specifier: 1.65.2
         version: 1.65.2
@@ -1194,22 +1194,22 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@independo/capacitor-inderun@1.4.0':
-    resolution: {integrity: sha512-dHAld9ExKqQE7yEuwKRI6uEVlP1sRGcoL7/y+xheQYcB+n7bBtfN8ntWSg4TE2HE44hKlKEgOOzXFlDkI/FTHg==}
+  '@independo/capacitor-inderun@1.5.0':
+    resolution: {integrity: sha512-bRxu8NGi778xq7pX9RNLb8MuzpfrZokSjaInViOvK46RkkXtPjwnkmcSntoIC0lcm/9m+MxAky26AxhvXIA5YQ==}
     engines: {node: '>=24'}
     peerDependencies:
       '@capacitor/core': ^8.0.0
 
-  '@independo/inderun-contracts@0.6.0':
-    resolution: {integrity: sha512-XUttHqoTfRm/0fqiZf3JkpmwL6c65LiiVghUKoOh2rZ5dD/YnTpatR61i383Lm23b9cWXjGjjRwmshPtVvD3TA==}
+  '@independo/inderun-contracts@0.7.0':
+    resolution: {integrity: sha512-FVAPLeW0ZvmUluwipYpqXCo9XRvU1r6PaW37wtIDcG55wgZNNIMwHsv7Q4mSgiE11O6TBLUoOnGfvKI7KAlU6g==}
     engines: {node: '>=24'}
 
-  '@independo/inderun-route-core-wasm@0.6.0':
-    resolution: {integrity: sha512-K1xs/fqWt0UmvptIA1+TkW/r6GDcqiG/c0bE0WJGHGyjU8GfKhM4StuIdRGmBgkyxwEvOtBTkIwDi8NiYtop0A==}
+  '@independo/inderun-route-core-wasm@0.7.0':
+    resolution: {integrity: sha512-Gvoth2JP9P2sfkz16MbOMZjioilyNNGkqBKpr0Fu8PQX8/tNHIObTA0aTVNB3sAGC37sssIaR9F7T5eHzQ303Q==}
     engines: {node: '>=24'}
 
-  '@independo/inderun-web@0.6.0':
-    resolution: {integrity: sha512-5n4n/6LVkZ0tZ6bU+nkc+jJ0adgS+wpkaqZL71AYdnXZD71KQvnU+qiIJ30vlRGjo72T+t3uhowE4GtAmhhmqQ==}
+  '@independo/inderun-web@0.7.0':
+    resolution: {integrity: sha512-uK9V4W7qdOHmU+6VmRS8K7G1vISWqp2Wl+mX/eMLB2l72FX6G2U6JJeFy0nAi2b2G0U2KLZldip9FInwgOnwkA==}
     engines: {node: '>=24'}
     peerDependencies:
       '@huggingface/transformers': ^4.0.0
@@ -6518,25 +6518,25 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@independo/capacitor-inderun@1.4.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
+  '@independo/capacitor-inderun@1.5.0(@capacitor/core@9.1.1)(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
     dependencies:
       '@capacitor/core': 9.1.1
-      '@independo/inderun-contracts': 0.6.0
-      '@independo/inderun-web': 0.6.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
+      '@independo/inderun-contracts': 0.7.0
+      '@independo/inderun-web': 0.7.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)
     transitivePeerDependencies:
       - '@huggingface/transformers'
       - onnxruntime-web
 
-  '@independo/inderun-contracts@0.6.0':
+  '@independo/inderun-contracts@0.7.0':
     dependencies:
       ajv: 8.20.0
 
-  '@independo/inderun-route-core-wasm@0.6.0': {}
+  '@independo/inderun-route-core-wasm@0.7.0': {}
 
-  '@independo/inderun-web@0.6.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
+  '@independo/inderun-web@0.7.0(@huggingface/transformers@4.3.2(@types/node@26.6.11))(onnxruntime-web@1.31.1)':
     dependencies:
-      '@independo/inderun-contracts': 0.6.0
-      '@independo/inderun-route-core-wasm': 0.6.0
+      '@independo/inderun-contracts': 0.7.0
+      '@independo/inderun-route-core-wasm': 0.7.0
     optionalDependencies:
       '@huggingface/transformers': 4.3.2(@types/node@26.6.11)
       onnxruntime-web: 1.31.1
