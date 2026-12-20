@@ -7,7 +7,7 @@
   "toolchain": "1.96.0",
   "rustcVersion": "rustc 1.96.0 (ac68faa20 2026-05-25)",
   "sources": {
-    "Cargo.lock": "0b88caadf3c3de17d64497968b7dfc25cede60a3a7c0406e9b4e43d32dd8dbf3",
+    "Cargo.lock": "bbb9cc27bb0b4e63a6f38f8356f867ae365eff54a1f698e4c5e73fefdc8a9292",
     "Cargo.toml": "da102fd879097c2a0f36853d493f85912a5119169da5932d5d00d9b9d5f2f546",
     "rust-toolchain.toml": "cbfaf80ce835f1e53afb97c397f8f851c98fce28f46fa4384e271eacf9c012ef",
     "rust/inderun-route-core/Cargo.toml": "6505d93925c8f1c57758f349246c75fbe9e4a0c83dbfdc507a559f7107cca0fa",
@@ -45,17 +45,17 @@
     "scripts/rust-toolchain.mjs": "1a072943da7675710aeecfbb4ece665fabd0f6b9f827821395df54815c993956"
   },
   "files": {
-    "Info.plist": "9a09c6eb3c75a9115c860b898dfc663091fc06eb25cadefbbefd72b1e67c3227",
+    "Info.plist": "11ef9320b463cf18005c7195a15638b0904755fa4f45fcdaad5ac903b2ebf368",
     "ios-arm64/InderunSpeechTextFFI.framework/Headers/inderun_speech_text.h": "5f53c9ac80a966f029cfcf2cc4f2b84bebbd83e4ff34d83f4f5a1699741abef8",
-    "ios-arm64/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "c2acb6dea369805a178ccb007c7fa1c9f823bf07825fe04461b765aa5b2c5f1b",
+    "ios-arm64/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "9c42658412aa9481f7c8f27d53c07b8afcb8c0a2bd2490c350e0136b3f06645f",
     "ios-arm64/InderunSpeechTextFFI.framework/Info.plist": "8918e6d0ec646ae877e8a3d73b496f1fd6a0cf14b0a3d5d9b8ccbdf095db0b95",
     "ios-arm64/InderunSpeechTextFFI.framework/Modules/module.modulemap": "63620fb4cf055e9c65b64c4c9b94d9168c71800b382dd3f481fff5fcc31bc8ab",
     "ios-arm64_x86_64-simulator/InderunSpeechTextFFI.framework/Headers/inderun_speech_text.h": "5f53c9ac80a966f029cfcf2cc4f2b84bebbd83e4ff34d83f4f5a1699741abef8",
-    "ios-arm64_x86_64-simulator/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "8e5e2b0973e3716a621b1a2155d53dd438296fe98d1da5783912a8c5cedb7128",
+    "ios-arm64_x86_64-simulator/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "f21cf9aef6b68589821ad8df730629c1d8827d5e95a63359d33b31e72ab8812c",
     "ios-arm64_x86_64-simulator/InderunSpeechTextFFI.framework/Info.plist": "d394494c1e32afc15f9f3dabda8420984af6d0128af02a03d085c6907448ade3",
     "ios-arm64_x86_64-simulator/InderunSpeechTextFFI.framework/Modules/module.modulemap": "63620fb4cf055e9c65b64c4c9b94d9168c71800b382dd3f481fff5fcc31bc8ab",
     "macos-arm64_x86_64/InderunSpeechTextFFI.framework/Headers/inderun_speech_text.h": "5f53c9ac80a966f029cfcf2cc4f2b84bebbd83e4ff34d83f4f5a1699741abef8",
-    "macos-arm64_x86_64/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "ec2a5a9eb18398a883c6adae8aad1f597ed143dd5bd5eac82d11dd95b5722801",
+    "macos-arm64_x86_64/InderunSpeechTextFFI.framework/InderunSpeechTextFFI": "ad3bafa96b5b6d6fbd4885e80d494e45c6f918404d005e608a2ab689f83fc4c9",
     "macos-arm64_x86_64/InderunSpeechTextFFI.framework/Info.plist": "f0022bc7a832039228fed06291ea78a204774ec40c0ce78126a3394248ea79d1",
     "macos-arm64_x86_64/InderunSpeechTextFFI.framework/Modules/module.modulemap": "63620fb4cf055e9c65b64c4c9b94d9168c71800b382dd3f481fff5fcc31bc8ab"
   }

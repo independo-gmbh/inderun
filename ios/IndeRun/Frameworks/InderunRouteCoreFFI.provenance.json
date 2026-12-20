@@ -7,7 +7,7 @@
   "toolchain": "1.96.0",
   "rustcVersion": "rustc 1.96.0 (ac68faa20 2026-05-25)",
   "sources": {
-    "Cargo.lock": "0b88caadf3c3de17d64497968b7dfc25cede60a3a7c0406e9b4e43d32dd8dbf3",
+    "Cargo.lock": "bbb9cc27bb0b4e63a6f38f8356f867ae365eff54a1f698e4c5e73fefdc8a9292",
     "Cargo.toml": "da102fd879097c2a0f36853d493f85912a5119169da5932d5d00d9b9d5f2f546",
     "rust-toolchain.toml": "cbfaf80ce835f1e53afb97c397f8f851c98fce28f46fa4384e271eacf9c012ef",
     "rust/inderun-route-core/Cargo.toml": "6505d93925c8f1c57758f349246c75fbe9e4a0c83dbfdc507a559f7107cca0fa",
@@ -45,17 +45,17 @@
     "scripts/rust-toolchain.mjs": "1a072943da7675710aeecfbb4ece665fabd0f6b9f827821395df54815c993956"
   },
   "files": {
-    "Info.plist": "dd83cea739dd18e2d4e436991280da86f8d55156f59ae34b31a40efb64b3462c",
+    "Info.plist": "87ef885cc0c8b216ef1f60039995783d37322e2dc6faab1dd68cb39dafa38ba3",
     "ios-arm64/InderunRouteCoreFFI.framework/Headers/inderun_route_core.h": "661bb11c660a4678e6757a1b41c0e537dc07af1a1766638c8d48ee553e119f90",
-    "ios-arm64/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "0cbd2b855f841abf3224fd6b8dacc7d32399bda8596e02faadd85b60ac927c89",
+    "ios-arm64/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "ae9fb5726af257edb47ed02594428b66ac522427b8eb81ac881144fa541b6bd6",
     "ios-arm64/InderunRouteCoreFFI.framework/Info.plist": "609cf3ad14fddb936b8dcd73dc14246850769da8754802e60444492403280e33",
     "ios-arm64/InderunRouteCoreFFI.framework/Modules/module.modulemap": "2f508aea66395939cb8b2c577001b7755465eabb84a53544862f0617b56db0bd",
     "ios-arm64_x86_64-simulator/InderunRouteCoreFFI.framework/Headers/inderun_route_core.h": "661bb11c660a4678e6757a1b41c0e537dc07af1a1766638c8d48ee553e119f90",
-    "ios-arm64_x86_64-simulator/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "0f7a8846b7375185684fa70c10e74f8e4e799e88d4e34d30dec68a8f2ccbe29e",
+    "ios-arm64_x86_64-simulator/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "2c3b657269f9a580c1508bc691d5384a73be0cdee010baa128080729e6d684b8",
     "ios-arm64_x86_64-simulator/InderunRouteCoreFFI.framework/Info.plist": "cf04bdd34a5b797b82849ff32d108bb4bcd89ea0bf9c416900a4c471c071786b",
     "ios-arm64_x86_64-simulator/InderunRouteCoreFFI.framework/Modules/module.modulemap": "2f508aea66395939cb8b2c577001b7755465eabb84a53544862f0617b56db0bd",
     "macos-arm64_x86_64/InderunRouteCoreFFI.framework/Headers/inderun_route_core.h": "661bb11c660a4678e6757a1b41c0e537dc07af1a1766638c8d48ee553e119f90",
-    "macos-arm64_x86_64/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "abe62b100ac85378dd2f1c84a51a90ad5bcfc9c749283a81b6aeb4bcc1f1f26d",
+    "macos-arm64_x86_64/InderunRouteCoreFFI.framework/InderunRouteCoreFFI": "bb2b4a83647ca44455e601b5cca1fd851855cb893d75ea81ba8d7f89310c52ef",
     "macos-arm64_x86_64/InderunRouteCoreFFI.framework/Info.plist": "cc875083486caa6a5c27856fc7a582c7b0f4b944ee84e1dc7a5c7947b8d731bc",
     "macos-arm64_x86_64/InderunRouteCoreFFI.framework/Modules/module.modulemap": "2f508aea66395939cb8b2c577001b7755465eabb84a53544862f0617b56db0bd"
   }
